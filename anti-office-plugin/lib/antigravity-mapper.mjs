@@ -179,12 +179,67 @@ function inferProjectRoot(filePath) {
   return '';
 }
 
-/** Extract a session title and workspace hint from transcript entries. */
+/** Convert a raw model ID (e.g. "gemini-2.5-pro") into a human-readable display name. */
+export function formatModelName(raw) {
+  const s = String(raw ?? '').trim();
+  if (!s || s === 'auto') return '';
+  const ACRONYMS = new Map([
+    ['gpt', 'GPT'],
+    ['o1', 'o1'],
+    ['o3', 'o3'],
+    ['o4', 'o4'],
+    ['ai', 'AI'],
+    ['vl', 'VL'],
+    ['pro', 'Pro'],
+    ['mini', 'Mini'],
+    ['nano', 'Nano'],
+    ['flash', 'Flash'],
+    ['lite', 'Lite'],
+    ['ultra', 'Ultra'],
+    ['sonnet', 'Sonnet'],
+    ['opus', 'Opus'],
+    ['haiku', 'Haiku'],
+    ['gemini', 'Gemini'],
+    ['claude', 'Claude'],
+  ]);
+  const parts = s.split(/[-_]+/).filter(Boolean);
+  const tierSet = new Set(['low', 'medium', 'high', 'xhigh', 'max']);
+  let tier = '';
+  if (parts.length > 1 && tierSet.has(parts[parts.length - 1].toLowerCase())) {
+    const t = parts.pop().toLowerCase();
+    tier = t === 'xhigh' ? 'XHigh' : t[0].toUpperCase() + t.slice(1);
+  }
+  const formatted = [];
+  for (let i = 0; i < parts.length; i++) {
+    const p = parts[i];
+    const low = p.toLowerCase();
+    if (ACRONYMS.has(low)) {
+      formatted.push(ACRONYMS.get(low));
+    } else if (/^\d+$/.test(p) && /^\d+$/.test(parts[i + 1] ?? '') && formatted.length > 0 && !/^\d/.test(formatted[formatted.length - 1])) {
+      // Join minor version pairs like "4-5" -> "4.5" after model family name, keep "gemini-4" -> "Gemini 4"
+      if (parts.length - i === 2 && Number(parts[i]) >= 2 && Number(parts[i + 1]) <= 9) {
+        formatted.push(`${p}.${parts[i + 1]}`);
+        i++;
+      } else {
+        formatted.push(p);
+      }
+    } else if (/^\d/.test(p)) {
+      formatted.push(p);
+    } else {
+      formatted.push(p[0].toUpperCase() + p.slice(1));
+    }
+  }
+  const base = formatted.join(' ').replace(/\bGPT (\d)/, 'GPT-$1');
+  return tier ? `${base} (${tier})` : base;
+}
+
+/** Extract a session title, workspace hint, and active model from transcript entries. */
 export function summarizeTranscriptMeta(entries, fallbackRoot = '') {
   let title = '';
   let root = fallbackRoot && !fallbackRoot.endsWith('/.gemini') ? fallbackRoot : '';
   let lastTimestamp = 0;
   let status = 'idle';
+  let model = '';
 
   for (const entry of entries) {
     const ts = Date.parse(entry?.created_at ?? '') || 0;
@@ -201,6 +256,7 @@ export function summarizeTranscriptMeta(entries, fallbackRoot = '') {
       if (m) root = m[1].trim();
     }
     if (entry?.type === 'PLANNER_RESPONSE') {
+      if (entry.model) model = formatModelName(entry.model) || model;
       if (!root && Array.isArray(entry.tool_calls)) {
         for (const tc of entry.tool_calls) {
           const args = normalizeArgsObject(tc?.args);
@@ -219,6 +275,7 @@ export function summarizeTranscriptMeta(entries, fallbackRoot = '') {
   return {
     title: title || (root ? basename(root) : 'Antigravity Session'),
     root,
+    model,
     lastTimestamp,
     status,
   };
@@ -330,6 +387,7 @@ export function buildHistoryBundle(sessionId, entries, meta = {}) {
         title: meta.title || summary.title,
         root: meta.root || summary.root,
         repo: meta.root || summary.root,
+        model: meta.model || summary.model,
         state: meta.status || summary.status,
         mail: true,
       }),

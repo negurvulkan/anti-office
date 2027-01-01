@@ -18,6 +18,7 @@ import {
   buildHistoryBundle,
   cleanUserInput,
   extractUsage,
+  formatModelName,
   normalizeToolArgs,
   parseTranscriptLines,
 } from '../lib/antigravity-mapper.mjs';
@@ -119,6 +120,11 @@ function buildHookEvents(payload) {
   const convId = payload?.conversationId || 'default';
   const root = Array.isArray(payload?.workspacePaths) && payload.workspacePaths[0] ? payload.workspacePaths[0] : payload?.cwd ?? '';
   const events = [];
+
+  const model = formatModelName(payload?.modelName);
+  if (model) {
+    events.push({ t: now, e: 'session.model', d: { model } });
+  }
 
   if (eventName === 'SessionStart') {
     const title = cleanUserInput(payload?.lastUserInput ?? '').slice(0, 60) || (root ? basename(root) : 'Antigravity');
@@ -222,6 +228,10 @@ function buildHookEvents(payload) {
     const entries = readTranscriptEntries(payload?.transcriptPath);
     const lastPlanner = [...entries].reverse().find((e) => e?.type === 'PLANNER_RESPONSE');
     if (lastPlanner) {
+      const plannerModel = formatModelName(lastPlanner.model);
+      if (plannerModel) {
+        events.push({ t: now, e: 'session.model', d: { model: plannerModel } });
+      }
       const usage = extractUsage(lastPlanner);
       if (usage) {
         events.push({ t: now, e: 'session.measure', d: { context: usage.context } });

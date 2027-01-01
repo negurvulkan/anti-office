@@ -157,7 +157,7 @@ export async function init() {
   const nSes = put('ses'), nMt = put('mt pl'), nWt = put('wt'), nSub = put('sub pl'), nPre = put('pre pv'), nTos = put('tos'), nHn = put('hn'), nBan = put('ban');
   const nDlg = put('dlg pl', 'section'), nOpts = put('opts'), nStem = put('stem'), nTray = put('tray pl', 'section'), nGoods = put('goods pl', 'section'), nRep = put('rep pl', 'section'), nPaper = put('paper', 'section'), nOv = put('ov', 'section'), nBk = put('bk pl', 'section'), nMap = put('map'), nPk = put('pk pl'), nGo1 = put('go1 pl'), nPop = put('pop'), nMenu = put('mn', 'section'), nDev = put('dev');
   show(nTos, true); nTos.setAttribute('role', 'status');
-  for (const [n, l] of [[nDlg, zh`提问`], [nGoods, zh`输出内容清单`], [nTray, zh`台上的输出内容`], [nRep, zh`跟 Claude 说话`], [nPaper, zh`全文`], [nOv, zh`总览`], [nBk, zh`你回来了`], [nMenu, zh`菜单`]]) { n.setAttribute('role', 'dialog'); n.setAttribute('aria-label', l); }
+  for (const [n, l] of [[nDlg, zh`提问`], [nGoods, zh`输出内容清单`], [nTray, zh`台上的输出内容`], [nRep, zh`跟 ${W.agentName()} 说`], [nPaper, zh`全文`], [nOv, zh`总览`], [nBk, zh`你回来了`], [nMenu, zh`菜单`]]) { n.setAttribute('role', 'dialog'); n.setAttribute('aria-label', l); }
 
   // ---- 尺寸：以 2560×1440 为 1，字再小也留得住 ----
   function fit() {
@@ -310,7 +310,7 @@ export async function init() {
     if (cur || goods.on || rep.on) { lines.length = 0; line = null; if (!nSub.classList.contains('off')) show(nSub, false); return; }
     if (line && W.t < line.end) return;
     if (!lines.length) { if (line) { line = null; show(nSub, false); } return; }
-    const { t, keep } = lines.shift(); nSub.innerHTML = '<b>Claude</b><span class="tx"></span>'; show(nSub, true);
+    const { t, keep } = lines.shift(); nSub.innerHTML = `<b>${esc(W.agentName())}</b><span class="tx"></span>`; show(nSub, true);
     const ty = typing(nSub.lastChild, t); line = { end: W.t + ty.total + clamp(t.length / chars(8), keep ? 4.5 : 1.2, 6) };      // 做完那句字少，也得停够，你在别处忙着才看得到
   }
 
@@ -340,7 +340,7 @@ export async function init() {
   nDlg.innerHTML = '<i class="bg"></i><div class="who pl"><i class="bg"></i><span class="nm"></span></div><div class="steps"></div><div class="txt" aria-live="polite"></div><div class="ft"></div>';
   const [nWho, nSteps, nTxt, nFt] = [nDlg.querySelector('.who .nm'), ...[...nDlg.children].slice(2)];
   const btn = (a, label, key, cls = '', more = '') => `<button type="button" class="btn pl ${cls}" data-a="${a}" ${more}><i class="bg"><i class="fill"></i></i>${label}${key ? `<span class="kbd">${key}</span>` : ''}</button>`;
-  function open(job) { cur = job; job.done = new Promise(r => { job.end = r; }); nWho.textContent = job.name || 'Claude'; show(nDlg, true); modes(); }
+  function open(job) { cur = job; job.done = new Promise(r => { job.end = r; }); nWho.textContent = job.name || W.agentName(); show(nDlg, true); modes(); }
   function close(v) {
     const j = cur; if (!j) return; disarm(); typers.delete(nTxt); cur = null; for (const n of [nDlg, nOpts, nPre]) show(n, false);
     root.classList.remove('peek'); modes(); cover(); j.end(); j.res(v);
@@ -451,7 +451,7 @@ export async function init() {
   // 答题自己写到一半的字：正答着的、"先等等"的、换走会话时收在 kept 里的。half：都交给小程序拿着（见 live.js）；regain：窗口崩了、刷新了，拿回来，走过去还在那一行里。
   // undone：交出去没送到，又算没交。tidy：这个会话现在等着你答的是 a，kept 里它别的题都没了（你在客户端答了、收回了、会话关了）：写过字的，给一条能复制的通知。by：谁答的。你在客户端答了，这边交出去的就没用上；是这边答的，字已经送到了，不用再还
   const written = A => A.own.map(x => x.trim()).filter(Boolean).join('\n'), half = () => [(cur?.kind === 'ask' ? cur : later)?.A, ...kept].filter(A => A && !A.shut && !A.given && written(A)).map(({ ses, id, qs, own }) => ({ ses, id, qs, own }));
-  const regain = l => { for (const x of l) kept.push(blank({ name: 'Claude', ...x }, x.qs, x.own)); };
+  const regain = l => { for (const x of l) kept.push(blank({ name: W.agentName(), ...x }, x.qs, x.own)); };
   const rescue = t => { if (t) toast({ title: W.mods.mouse?.able?.() ? zh`你写到一半的字还在，按住 Alt 点一下就复制` : zh`你写到一半的字还在`, text: t, mine: true, sec: 20, see: 20, button: zh`复制`, act: () => copy(t) }); };
   const undone = (ses, id) => { for (const A of kept) if (A.ses === ses && A.id === id && A.given) { A.given = false; A.shut = ''; } };
   const tidy = (ses, a, by) => { const out = kept.filter(A => A.ses === ses && !(a && isAsk(A, ses, a.id, asks(a.questions)))); for (const A of out) kept.splice(kept.indexOf(A), 1); if (by !== 'world') rescue(out.filter(A => by === 'client' || !A.given).map(written).filter(Boolean).join('\n')); };
@@ -756,7 +756,7 @@ export async function init() {
   async function talk(o = {}) {
     makeWay(); while (cur) await cur.done; if (devOpen) dev({ open: false }); const files = o.files ?? [];
     Object.assign(rep, { on: true, at: W.ut, o, files, two: [], nk: null, end: false, ink: false, text: o.text ?? '' }); nRep.className = `rep pl${o.sum ? ' sum' : ''}`;
-    nRep.innerHTML = `<i class="bg"></i><div class="who pl"><i class="bg"></i><span>${o.sum || W.watch?.deaf ? 'Claude' : zh`跟 Claude 说`}</span></div><div class="two"><div class="md log" tabindex="0"></div></div>
+    nRep.innerHTML = `<i class="bg"></i><div class="who pl"><i class="bg"></i><span>${o.sum || W.watch?.deaf ? esc(W.agentName()) : zh`跟 ${W.agentName()} 说`}</span></div><div class="two"><div class="md log" tabindex="0"></div></div>
       <div class="nx"></div><div class="ink"></div><div class="ft"></div>`;
     repSide();
     // 小窗口里换成外面那层滚，两层都听着
@@ -774,7 +774,7 @@ export async function init() {
   function startAt() { const u = repBody(), l = [...rep.log.u.children], i = rep.o.sum ? l.findIndex(n => n.k_ === rep.o.from) : -1, a = l[i - 1]?.className === 'op' ? l[i - 1] : l[i]; u.scrollTop = a ? a.offsetTop - u.offsetTop : u.scrollHeight; repEnd(); }
   // 开始打字：框从窗口底下长出来，上面照样能翻。more：点了"下一步"，先填进框里；已经写了别的就另起一行，不冲掉
   function ink(more) {
-    if (W.watch?.deaf) return rep.log.u.focus({ preventScroll: true }); const u = repBody(), low = nearEnd(u), first = !rep.ink; if (first) { rep.ink = true; nRep.querySelector('.ink').innerHTML = `<textarea class="pv" ${MINE} rows="2" maxlength="20000" aria-label="${zh`跟 Claude 说`}"></textarea>`; inkBox().value = rep.text; inkBox().oninput = grow; modes(); repFoot(); }
+    if (W.watch?.deaf) return rep.log.u.focus({ preventScroll: true }); const u = repBody(), low = nearEnd(u), first = !rep.ink; if (first) { rep.ink = true; nRep.querySelector('.ink').innerHTML = `<textarea class="pv" ${MINE} rows="2" maxlength="20000" aria-label="${zh`跟 ${W.agentName()} 说`}"></textarea>`; inkBox().value = rep.text; inkBox().oninput = grow; modes(); repFoot(); }
     const ta = inkBox(), had = ta.value.trim(); if (more) { ta.value = !had || had === rep.fill || rep.two.includes(had) ? more : `${ta.value.trimEnd()}\n${more}`; rep.fill = more; } grow(); if (low) u.scrollTop = u.scrollHeight;
     if (first) fillBox(ta, ta.value); else { ta.focus({ preventScroll: true }); ta.setSelectionRange(ta.value.length, ta.value.length); } ta.scrollTop = ta.scrollHeight;
   }
@@ -942,16 +942,21 @@ export async function init() {
   const lookPage = () => `<div class="cs">${lays.map((L, i) => `<button type="button" class="cd${hot4(L) ? ' now' : ''}" data-l="${esc(L.id)}"${hot4(L) ? ' aria-current="true"' : ''}><canvas aria-hidden="true"></canvas><span class="nm"><b>${esc(L.name)}</b>${hot4(L) ? `<em>${zh`当前`}</em>` : `<span class="kbd">${i + 1}</span>`}</span><span class="tx">${esc(L.line)}</span></button>`).join('')}</div>`;
   // 设置：画质归这里，别的几行和"草图控制"用同一份（demo.js 里标了 menu 的）
   const setRows = () => [{ title: zh`语言`, buttons: [['Deutsch', 'de'], ['English', 'en'], ['中文', 'zh']].map(([label, v]) => ({ label, active: v === LANG, act: () => speak(v) })) }, { title: zh`画质`, note: zh`省电：影子和边缘粗一点，电脑轻松些`, buttons: [[zh`精细`, false], [zh`省电`, true]].map(([label, v]) => ({ label, active: v === !!W.low, act: () => { W.setLow?.(v); drawMenu(); } })) }, ...groups.filter(g => g.menu)];
-  const setPage = () => `${setRows().map((g, i) => `<div class="qy"><b>${esc(g.title)}</b>${g.buttons.map((b, k) => btn('set', esc(b.label), '', '', `data-g="${i}" data-k="${k}" aria-pressed="${!!b.active}"`)).join('')}${g.note ? `<span>${esc(g.note)}</span>` : ''}</div>`).join('')}<div class="ky"><b>${zh`按键`}</b><p>${esc(keysNow().replace(/ · ` .*$/, ''))}</p></div><div class="ky"><b>${zh`版本`}</b><p>${esc(document.documentElement.dataset.version ?? '')} · ${zh`非官方同人作品，和 Anthropic 没有关系`}</p></div>`;
+  const nameRow = () => `<div class="qy"><b>${zh`智能体名称`}</b>${btn('name-auto', zh`自动（模型）`, '', '', `aria-pressed="${!W.customAgentName}"`)}<input type="text" class="name-in" maxlength="40" value="${esc(W.customAgentName)}" placeholder="${esc(W.sessionModel || 'Antigravity')}" aria-label="${zh`智能体名称`}">${btn('name-save', zh`应用`, '')}<span>${zh`默认使用当前模型名称：${W.sessionModel || 'Antigravity'}`}</span></div>`;
+  const setPage = () => `${setRows().map((g, i) => `<div class="qy"><b>${esc(g.title)}</b>${g.buttons.map((b, k) => btn('set', esc(b.label), '', '', `data-g="${i}" data-k="${k}" aria-pressed="${!!b.active}"`)).join('')}${g.note ? `<span>${esc(g.note)}</span>` : ''}</div>`).join('')}${nameRow()}<div class="ky"><b>${zh`按键`}</b><p>${esc(keysNow().replace(/ · ` .*$/, ''))}</p></div><div class="ky"><b>${zh`版本`}</b><p>${esc(document.documentElement.dataset.version ?? '')} · ${zh`非官方同人作品，和 Anthropic 没有关系`}</p></div>`;
   const linkPage = o => `<div class="md">${markdown(o.md)}</div>${o.acts ? `<div class="ac">${o.acts.map(([k, t, cls = '']) => btn(k === 'go' ? k : 'link', t, k === 'go' ? 'Esc' : '', cls, `data-k="${k}"${o.busy ? ' disabled' : ''}`)).join('')}</div>` : ''}`;
   function drawMenu() {
     const link = W.watch?.link, page = menu.page === 'link' && !link ? 'look' : menu.page, it = (a, t, key = '') => `<button type="button" class="pl" data-a="${a}"><i class="bg"></i>${t}${key ? `<span class="kbd">${key}</span>` : ''}</button>`, tab = (p, t) => `<button type="button" class="pl${p === page ? ' on' : ''}" data-p="${p}"${p === page ? ' aria-current="true"' : ''}><i class="bg"></i>${t}</button>`;
     nMenu.innerHTML = `<div class="sh"><header class="pl"><i class="bg"></i><b>${zh`菜单`}</b></header><nav>${it('go', zh`继续`, 'Esc')}${tab('look', zh`外观`)}${tab('set', zh`设置`)}${link ? tab('link', zh`接上客户端`) : ''}${W.mods.player?.mode === 'walk' ? it('door', zh`回到门口`) : ''}</nav>
       <div class="pn ${page}">${page === 'link' ? linkPage(link.page()) : page === 'set' ? setPage() : lookPage()}</div></div>`;
     [...nMenu.querySelectorAll('canvas')].forEach((c, i) => plan(c, lays[i], { span: wide, labels: size === 's' ? false : 'few', pad: 0.08, bg: null }));
+    const ni = nMenu.querySelector('.name-in');
+    if (ni) ni.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); W.setAgentName?.(ni.value); drawMenu(); } else if (e.key === 'Escape') { e.preventDefault(); ni.blur(); } };
   }
   nMenu.onclick = e => {
     const l = e.target.closest('[data-l]'), p = e.target.closest('[data-p]')?.dataset.p, b = e.target.closest('[data-a]'), a = b?.dataset.a; if (l) return hop(l.dataset.l); if (p) { menu.page = p; return drawMenu(); }
+    if (a === 'name-auto') { W.setAgentName?.(''); return drawMenu(); }
+    if (a === 'name-save') { W.setAgentName?.(nMenu.querySelector('.name-in')?.value ?? ''); return drawMenu(); }
     if (a === 'link') return W.watch.link.act(b.dataset.k); if (a === 'set') return setRows()[+b.dataset.g]?.buttons[+b.dataset.k]?.act?.(); if (a === 'door') W.mods.player?.set?.('board'); if (a || e.target === nMenu) setMenu(false);
   };
   const map = { on: false, at: -1 };
@@ -1065,7 +1070,7 @@ export async function init() {
     const rows = [{ who: 'you', text: zh`看一下`, at: new Date() }, { who: 'do', kind: 'read', name: 'a.js', path: 'a.js' }, { who: 'claude', text: zh`# 看过了\n改了 \`a.js\`，**没问题**：\n\n- 一处\n\n\`\`\`js\nlet a = 1\n\`\`\`` }, { who: 'files', files: [{ ...f, plus: 3, minus: 1 }, { ...f, name: 'a.js', path: 'a.js', plus: 1, minus: 2 }] }, { who: 'mark', text: zh`已停止` }].map((r, n) => ({ ...r, n: n + 1 }));
     const pin = (x, y, s) => { show(nPop, true); nPop.style.transform = `translate(${innerWidth * x}px,${innerHeight * y}px)`; nPop.firstChild.dataset.s = s; }, needs = (kind, status) => { session({ status, goods: 0 }); wait({ kind, text: say }); pop({ kind, text: say }); pin(0.5, 0.6, 'on'); };
     const acts = [
-      () => { session({ title: zh`会话`, ctx: 0.3, tidyAt: 0.8, status: zh`编辑中`, todo: say, n: 1, total: 3, goods: 1 }); meter({ five: { left: 60, reset: '20:30' }, week: { left: 70, reset: zh`周五` } }); show(nMt, true); toast({ title: zh`通知`, text: say, safe: true }); toast({ title: zh`没做成`, text: say, level: 'fail', safe: true }); nSub.innerHTML = `<b>Claude</b><span class="tx">${say}</span>`; show(nSub, true); hint(zh`看看`); runHint(); },
+      () => { session({ title: zh`会话`, ctx: 0.3, tidyAt: 0.8, status: zh`编辑中`, todo: say, n: 1, total: 3, goods: 1 }); meter({ five: { left: 60, reset: '20:30' }, week: { left: 70, reset: zh`周五` } }); show(nMt, true); toast({ title: zh`通知`, text: say, safe: true }); toast({ title: zh`没做成`, text: say, level: 'fail', safe: true }); nSub.innerHTML = `<b>${esc(W.agentName())}</b><span class="tx">${say}</span>`; show(nSub, true); hint(zh`看看`); runHint(); },
       () => { show(nSub, false); needs('ask', zh`等待回答`); }, () => pin(0.05, 0.5, 'l'), () => pin(0.95, 0.5, 'r'), () => needs('permit', zh`等待批准`), () => needs('plan', zh`计划待确认`), () => { wait(null); pop({ kind: 'done', n: 2 }); pin(0.5, 0.6, 'on'); }, () => { pop({ kind: 'stop', text: say }); pin(0.5, 0.6, 'on'); banner(say); },
       () => { banner(''); pop(null); ask({ questions: [{ ...q, multiSelect: true }, q] }); nOpts.firstChild?.classList.add('sel'); }, () => { closeAsk({ by: 'quiet' }); talk({ rows, files: two, ask: say, actions: [zh`好`, zh`等等`] }); nRep.querySelector('.log')?.append(el('div', 'op', `<span class="fd go">${say}</span>`)); },
       () => { shutRep({ gone: true }); deliver({ files: two, recap: say }); }, () => setList(true),

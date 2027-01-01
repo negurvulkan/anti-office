@@ -20,7 +20,7 @@ export async function init() {
   let mute = false;                                                               // 半路打开、往后跳一段的时候，先把之前的事一口气记进来：只记账，不演、不出声
   const m = W.mods, call = (mod, fn, ...a) => { if (mute) return; try { return m[mod]?.[fn]?.(...a); } catch (e) { console.error(`[导演 ${mod}.${fn}]`, e); } };
   const fresh = () => ({ link: true, session: {}, model: 'idle', since: 0, turnAt: 0, wraps: [], tools: new Map(), jobs: new Map(), agents: new Map(), todos: [], ask: null, permit: null, plan: null, compact: false, stop: null, half: false, done: null, next: null, files: [], ctx: null, tidyAt: null, meter: null, flow: null, sessions: [] });
-  let telling = false, tells = 0, put = false, flowOn = null, sesKey = '', todoKey = '', S = fresh(), cur = null, come = [], flipAt = -9, ges = null, still = '', stillAt = 0, lastSub = null, lastScreen = 0, bare = false, rolled = '', bgOn = null, lastBg = null;      // rolled：大屏名单写到哪一步了；bgOn：大屏正写着哪条命令转到后台；lastBg：刚转到后台的是哪条。cur：台上正演着的那件；come：刚来、还没上台的；ges：她正做着的手势
+  let telling = false, tells = 0, put = false, flowOn = null, sesKey = '', todoKey = '', S = fresh(), cur = null, come = [], flipAt = -9, ges = null, still = '', stillAt = 0, lastSub = null, lastHeroName = '', lastScreen = 0, bare = false, rolled = '', bgOn = null, lastBg = null;      // rolled：大屏名单写到哪一步了；bgOn：大屏正写着哪条命令转到后台；lastBg：刚转到后台的是哪条。cur：台上正演着的那件；come：刚来、还没上台的；ges：她正做着的手势
   let priv = false; bus.on('privacy', v => { priv = !!v; if (m.label?.bigOn) { if (S.ask) askBig(); else if (S.stop) stopBig(); } if (S.permit && still === 'permit') hero('permit', { text: priv ? '' : S.permit.what ?? '' }); });       // 大字底下那行小字、她手里那张卡，也跟着遮
   const waits = new Set(); let mouth = 0, serving = false, shown = null;         // mouth：最近是哪一句在动嘴；serving：你正在看输出内容；shown：台上现在摆的是哪一批
   const FIRST = EN ? /^[^\n]{2,80}?(?:[。！？]+|[.!?]+(?=\s)|\n)/ : /^[^\n。！？!?]{2,44}(?:[。！？!?]+|\n)/, heading = s => { const t = unquote(s).trim(), m = [...t].length > chars(34) && FIRST.exec(t), rest = m ? t.slice(m[0].length).trim() : ''; return rest ? { title: m[0].replace(EN ? /[。.\n]+$/ : /[。\n]+$/, ''), text: rest } : { title: t, text: '' }; };      // 你说的话长：头一句写大，后面的写在底下
@@ -342,7 +342,7 @@ export async function init() {
   const noAsk = o => { call('ui', 'closeAsk', o); call('ui', 'tidy', S.session.id ?? '', null, o?.by); };      // 这个会话没有题等着你了
   function showAsk() {
     const a = S.ask, id = S.session.id ?? ''; if (!a || a.open) return; if (a.sent) return sayUI(zh`正在送过去…`); if (!S.link) return sayUI(zh`连接断开`, zh`连上以后再答`); a.open = true; parted++; call('ui', 'wait', null); call('label', 'clearBig'); call('player', 'come'); const t = quiz = { s: S, a };
-    Promise.resolve(call('ui', 'ask', { name: 'Claude', ses: id, id: a.id, questions: a.questions })).then(r => {
+    Promise.resolve(call('ui', 'ask', { name: W.agentName(), ses: id, id: a.id, questions: a.questions })).then(r => {
       const { s, a } = t; if (quiz === t) quiz = null; a.open = false; const ok = !!r?.answers && !r.client; if (S === s) part(ok ? 0.9 : 0); if (ok) { a.sent = true; if (a.id && S.ask?.id === a.id) S.ask.sent = true; bus.emit('answer', { id: a.id, answers: r.answers, list: r.list, session: id, by: 'world' }); }      // 刚交出去就换了会话、重摆了一次：答案照样送到，镜头归新的那边管
     });
   }
@@ -384,12 +384,13 @@ export async function init() {
     }
     if (!cur) rest(); if (call('screens', 'kind') === 'agents' && W.t - lastScreen > 0.25 && roll() !== rolled) roster();      // 大屏上挂着名单：谁做完了马上打勾
     const want = calls(); call('ui', 'pop', want);
-    const s = m.label?.bigOn || !S.link || want ? null : status(); if (s !== lastSub) { lastSub = s; tellUI(); call('label', 'person', 'hero', { text: 'Claude', sub: s, h: 0.12, near: 9, subNear: 9, follow: () => call('hero', 'headTop', _top) ?? null }); }   // 大字立着的时候，头顶不重复同一句。取不到她的头顶就不写，不留在半空
+    const s = m.label?.bigOn || !S.link || want ? null : status(), nm = W.agentName(); if (s !== lastSub || nm !== lastHeroName) { lastSub = s; lastHeroName = nm; tellUI(); call('label', 'person', 'hero', { text: nm, sub: s, h: 0.12, near: 9, subNear: 9, follow: () => call('hero', 'headTop', _top) ?? null }); }   // 大字立着的时候，头顶不重复同一句。取不到她的头顶就不写，不留在半空
     const was = door; door = atDoor(); if (was !== door) { if (!door) call('label', 'clearBig'); else if (S.stop && shouted?.hold === Infinity) stopBig(); }      // 走进屋里就收；她还停在半路，你回到门口，再立起来
     uiGate += dt; if (uiGate > 0.5) { uiGate = 0; tellUI(); }
   }
   const _top = W.camera.position.clone();
 
+  bus.on('agent:name', () => { lastHeroName = ''; });
   bus.on('key', c => { if (!m.ui?.busy && c === 'KeyR') !S.link || S.ask || S.stop?.why === 'limit' || (S.done && told1(S.done)) || (S.next && !busy()) ? talkTo() : sayUI(zh`她现在没事找你`, W.watch?.deaf ? zh`走到她跟前按 E，能看聊天记录` : zh`走到她跟前按 E，就能跟她说话`); if (!m.ui?.busy && c === 'KeyT') sayUI(zh`现在没有待办`); if (c === 'KeyL') review(); if (c === 'KeyF') S.done?.full ? call('ui', 'paper', S.done.full, zh`全文`) : call('ui', 'toast', { title: zh`还没有总结`, text: zh`这一轮说完才有`, safe: true }); });
   bus.on('wait:go', kind => { if (kind === 'ask') showAsk(); });
   bus.on('use', id => { if (id === 'goods') openGoods(); if (id === 'hero') talkTo(); });

@@ -64,12 +64,13 @@ export function liver({ dir, ui, swap, panel }) {
   const shut = m => { if (m.over) marks.delete(m.id); else marks.set(m.id, { met: m.met, seen: m.seen, looked: m.looked }); rooms.delete(m.id); };
   function hear(m, r, n) {
     const d = r.d ?? {}; if (r.e === 'past') return d.on ? begin(m, d) : filled(m); if (r.e === 'session.title') { m.title = d.title; return names(); }
+    if (r.e === 'session.model') { m.model = d.model || ''; if (m === here) W.setSessionModel?.(m.model); return; }
     if (r.e === 'step.close' && !d.agentId) m.rows = m.rows.filter(x => x.e !== 'step.piece');      // 这一步写完了，完整的那份就在这一笔里，零碎的不用留
     if (/^mail\./.test(r.e)) echo(r.e, d); m.rows.push(r); if (r.e !== 'step.piece' && (m.size += n) > FULL) { m.rows = []; m.size = 0; m.whole = false; }
     if (!m.tr) return; if (m === here) news++; feed(m, r);
   }
   // 整份"现在的样子"：头一次接上、断过又连上、我们自己去要的，都是这样来。收齐了再摆
-  function begin(m, d) { Object.assign(m, { rows: [], size: 0, tr: null, whole: true, up: true, over: false, root: d.root || m.root, repo: d.repo ?? m.repo, title: d.title || m.title, now: d.state, grew: m.met && !m.mail && !!d.mail, mail: !!d.mail }); }      // mail：这个会话里的小模组收得了信。旧的收不了，只能看。grew：刚从旧的换成新的
+  function begin(m, d) { Object.assign(m, { rows: [], size: 0, tr: null, whole: true, up: true, over: false, root: d.root || m.root, repo: d.repo ?? m.repo, title: d.title || m.title, model: d.model || m.model || '', now: d.state, grew: m.met && !m.mail && !!d.mail, mail: !!d.mail }); }
   function filled(m) {
     meet(m); if (here && m !== here && here.over && here.root === m.root && !m.met && !here.app && !m.app) { m.after = here; dir().inherit(here.id, m.id); }      // 正看着的那个关掉了、同一个文件夹又开了一个（在终端里清空重来）：当它是接着的。早就开着的不算。客户端里的不靠文件夹猜，认是不是同一行
     if (m.now) m.rows.push({ t: Date.now(), e: 'session.state', d: { status: m.now } }); if (!m.met) m.looked = Date.now();
@@ -178,7 +179,7 @@ export function liver({ dir, ui, swap, panel }) {
   function part(m) { m.looked = glance; saw(m); if (m.rest === 'new' || m.rest === 'idle') m.rest = dir().unread ? 'new' : 'idle'; settle(m); }
   // 摆成这个会话现在的样子：之前的事一口气记进来，不重演。每件事当时是几点，世界时间就往回拨到几点，用了多久才算得对
   function show(m) {
-    const d = dir(), T = W.t, now = Date.now(), same = m === here, dead = !same && here && !here.up && (here.over || (seat.get(here.app) ?? here.id) !== here.id) ? here.id : null, anew = !here && (told || put); ui('linked', mod?.state !== 'old'); if (here) part(here); if (!same) { came = here?.up ? here.id : null; if (here && !here.up) shut(here); ui('clearToasts'); } here = m; want = null; if (m.app && m.app === called) called = null;
+    const d = dir(), T = W.t, now = Date.now(), same = m === here, dead = !same && here && !here.up && (here.over || (seat.get(here.app) ?? here.id) !== here.id) ? here.id : null, anew = !here && (told || put); ui('linked', mod?.state !== 'old'); if (here) part(here); if (!same) { came = here?.up ? here.id : null; if (here && !here.up) shut(here); ui('clearToasts'); } here = m; want = null; if (m.app && m.app === called) called = null; W.setSessionModel?.(m.model || '');
     d.reset({ swap: true, again: same, anew: m.id }); d.push({ t: 'link', on: true }); names(); W.now = () => new Date(past ? at : Date.now());
     m.before = r => { W.t = T - Math.max(0, now - r.t) / 1000; }; d.join(() => { try { build(m); } finally { W.t = T; m.before = null; } for (const it of sent.values()) if (it.kind === 'answer' && d.S.ask?.id === it.ask) d.S.ask.sent = true; }); names(); sync(); if (dead) ui('tidy', dead); woke(); if (!m.up || !link) cut(); else if (anew) ui('toast', { title: zh`接上了`, text: nameOf(m), level: 'done' });      // sent：答案还在路上的，别又当成没答
     ui('demoNote', m.mail ? zh`实时` : zh`实时 · 只能看`); if (m.grew) { m.grew = false; ui('toast', { title: zh`现在能说话、答题了`, text: zh`走到她跟前按 E`, level: 'done', safe: true, sec: 8, see: 5 }); } if (!m.mail && !m.warned) first?.then(() => { if (here !== m || m.warned || mod?.state === 'old') return; m.warned = true; ui('toast', { title: zh`这个会话只能看`, text: mod?.state === 'ok' ? zh`它用的还是旧的小模组。过半分钟左右会自己换成新的；一直没换，就新开一个会话` : zh`它用的还是旧的小模组。新开一个会话，就能在这儿说话、答题`, safe: true, sec: 8 }); });

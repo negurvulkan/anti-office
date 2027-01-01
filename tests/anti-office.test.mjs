@@ -11,6 +11,7 @@ import {
   buildEditResult,
   buildHistoryBundle,
   cleanUserInput,
+  formatModelName,
   normalizeToolArgs,
 } from '../anti-office-plugin/lib/antigravity-mapper.mjs';
 import { createHostServer } from '../host/server.mjs';
@@ -225,4 +226,13 @@ test('i18n translation dictionaries en.js and de.js have 100% key parity', async
   const extraInDe = Object.keys(de).filter((k) => !(k in en));
   assert.deepEqual(missingInDe, []);
   assert.deepEqual(extraInDe, []);
+});
+
+test('formatModelName converts model IDs to readable display names', () => {
+  assert.equal(formatModelName('auto'), '');
+  assert.equal(formatModelName(''), '');
+  assert.equal(formatModelName('gemini-2.5-pro'), 'Gemini 2.5 Pro');
+  assert.equal(formatModelName('gemini-3-flash'), 'Gemini 3 Flash');
+  assert.equal(formatModelName('claude-sonnet-4-5'), 'Claude Sonnet 4.5');
+  assert.equal(formatModelName('gemini-4-hydrogen-high'), 'Gemini 4 Hydrogen (High)');
 });

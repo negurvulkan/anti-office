@@ -39,7 +39,7 @@ export default {
   '等待批准': 'Needs approval', '计划待确认': 'Plan ready for review', '出错': 'Error', '出错停止': 'Hit an error', '空闲': 'Idle', '未连接': 'Not connected', '连接断开': 'Disconnected', '会话已关闭': 'Session closed', '读取中': 'Reading',
   '搜索中': 'Searching', '编辑中': 'Editing', '运行命令中': 'Running a command', '思考中': 'Thinking', '准备中': 'Getting ready', '运行中': 'Running', '网页': 'Web page', '图片': 'Image', '脚本或程序': 'Script or program', '文件夹': 'Folder',
   '视频': 'Video', '音频': 'Audio', '改过的文件': 'Edited file', '便条': 'Note', '停下前写好的': 'Written before she stopped', '文件': 'File', '［图片：{}］': '(Image: {})', '复制': 'Copy', '提问': 'Question', '输出内容清单': 'List of outputs',
-  '台上的输出内容': 'Outputs on her desk', '跟 Claude 说话': 'Talk to Antigravity', '全文': 'Full text', '总览': 'Overview', '你回来了': 'Welcome back', '菜单': 'Menu',
+  '台上的输出内容': 'Outputs on her desk', '跟 Claude 说话': 'Talk to Antigravity', '跟 {} 说': 'Talk to {}', '智能体名称': 'Agent name', '自动（模型）': 'Auto (Model)', '应用': 'Apply', '默认使用当前模型名称：{}': 'Default uses active model: {}', '全文': 'Full text', '总览': 'Overview', '你回来了': 'Welcome back', '菜单': 'Menu',
   '她有问题要问你，按 {} 过去答': 'She has a question for you. Press {} to answer', '她在等你去客户端批准，按 {} 打开': 'She needs your approval in Claude. Press {} to open it',
   '计划在客户端里等你看，按 {} 去看': 'Her plan is ready in Claude. Press {} to see it', '她还等着你回答，按 {} 回去': 'She’s still waiting for your answer. Press {} to go back', '她在等你：{}': 'She’s waiting for you. {}',
   '过去回答': 'Go answer', '去客户端批准': 'Approve in Claude', '打开': 'Open', '去客户端': 'Go to Claude', '过去看看': 'Go see', '真做的时候会把客户端叫到前面': 'Once connected, this opens Claude',

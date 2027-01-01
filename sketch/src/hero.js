@@ -735,7 +735,7 @@ export async function init() {
   function fly(to, n) { const a = world(_x.addVectors(arm.L.palm, arm.R.palm).multiplyScalar(.5), v3()); for (let i = 0; i < Math.min(n, 6); i++) { const o = props.note.obj.clone(); o.visible = false; W.scene.add(o); const b2 = to.isVector3 ? to.clone() : v3(...to); if (n > 1) { b2.x += (i - (n - 1) / 2) * .45; } flying.push({ o, a: a.clone(), b: b2, t: -i * .12 }); } const p = props.note; p.k = p.g = 0; p.obj.visible = false; }      // 手里那张交出去了，不再收回桌下
 
   // ================= 每帧 =================
-  const solid = { x: 0, z: 0, r: .26, pass: true }, hot = { id: 'hero', name: 'Claude', pos: v3(), get r() { return mode === 'sit' ? b.r + b.reach + .35 : 1.6; }, get bias() { return mode === 'sit' ? -.7 : 0; }, verb: zh.of('纸上')`说话`, act() { bus.emit('use', 'hero'); } }; W.solids.push(solid); W.hot.push(hot);
+  const solid = { x: 0, z: 0, r: .26, pass: true }, hot = { id: 'hero', get name() { return W.agentName?.() || 'Antigravity'; }, pos: v3(), get r() { return mode === 'sit' ? b.r + b.reach + .35 : 1.6; }, get bias() { return mode === 'sit' ? -.7 : 0; }, verb: zh.of('纸上')`说话`, act() { bus.emit('use', 'hero'); } }; W.solids.push(solid); W.hot.push(hot);
   // 起身、坐下、走路时，手和身子听这几段的，不听剧本的
   function onTheMove(t) {
     const s = step.t, still = T.prop;

@@ -29,6 +29,21 @@ export const W = {
   layout: null,
   mods: {},                                      // 各模块的接口，按名字取
   reduce: false,                                 // 减少动态
+  customAgentName: (() => { try { return localStorage.getItem('cw-agent-name') ?? ''; } catch { return ''; } })(),
+  sessionModel: '',
+  agentName() { return this.customAgentName || this.sessionModel || 'Antigravity'; },
+  setAgentName(v) {
+    const clean = String(v ?? '').trim().slice(0, 40);
+    this.customAgentName = clean;
+    try { if (clean) localStorage.setItem('cw-agent-name', clean); else localStorage.removeItem('cw-agent-name'); } catch { /* ignore */ }
+    bus.emit('agent:name', this.agentName());
+  },
+  setSessionModel(m) {
+    const clean = String(m ?? '').trim();
+    if (clean === this.sessionModel) return;
+    this.sessionModel = clean;
+    bus.emit('agent:name', this.agentName());
+  },
 };
 
 // ---- 事件 ----

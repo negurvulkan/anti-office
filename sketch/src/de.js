@@ -93,7 +93,7 @@ export default {
   '改过的文件': 'Bearbeitete Datei', '便条': 'Notiz', '停下前写好的': 'Vor dem Stopp geschrieben',
   '文件': 'Datei', '［图片：{}］': '(Bild: {})', '复制': 'Kopieren', '提问': 'Frage',
   '输出内容清单': 'Ausgabeliste', '台上的输出内容': 'Ausgaben auf ihrem Tisch',
-  '跟 Claude 说话': 'Mit Antigravity sprechen', '全文': 'Volltext', '总览': 'Übersicht',
+  '跟 Claude 说话': 'Mit Antigravity sprechen', '跟 {} 说': 'Mit {} sprechen', '智能体名称': 'Agenten-Name', '自动（模型）': 'Auto (Modell)', '应用': 'Übernehmen', '默认使用当前模型名称：{}': 'Standard nutzt aktives Modell: {}', '全文': 'Volltext', '总览': 'Übersicht',
   '你回来了': 'Willkommen zurück', '菜单': 'Menü',
   '她有问题要问你，按 {} 过去答': 'Sie hat eine Frage an dich. Drücke {} zum Antworten',
   '她在等你去客户端批准，按 {} 打开': 'Sie braucht deine Genehmigung in Antigravity. Drücke {}',

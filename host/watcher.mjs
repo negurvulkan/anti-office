@@ -12,6 +12,7 @@ import {
   buildHistoryBundle,
   cleanUserInput,
   extractUsage,
+  formatModelName,
   normalizeArgsObject,
   normalizeToolArgs,
   parseTranscriptLines,
@@ -117,6 +118,7 @@ export class AntigravityWatcher {
       const meta = summarizeTranscriptMeta(entries, state.root);
       state.title = meta.title;
       if (meta.root) state.root = meta.root;
+      if (meta.model) state.model = meta.model;
       state.lastTimestamp = meta.lastTimestamp || item.mtimeMs;
       state.status = meta.status;
 
@@ -170,6 +172,11 @@ export class AntigravityWatcher {
     }
 
     if (entry?.type === 'PLANNER_RESPONSE') {
+      const nextModel = formatModelName(entry.model);
+      if (nextModel && nextModel !== state.emittedModel) {
+        state.emittedModel = nextModel;
+        events.push({ t, e: 'session.model', d: { model: nextModel } });
+      }
       const usage = extractUsage(entry);
       if (usage) {
         events.push({ t, e: 'session.measure', d: { context: usage.context } });
@@ -278,6 +285,7 @@ export class AntigravityWatcher {
       return buildHistoryBundle(sessionId, entries, {
         title: state.title,
         root: state.root,
+        model: state.model,
         status: state.status,
       });
     } catch {

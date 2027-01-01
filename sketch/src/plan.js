@@ -1,7 +1,7 @@
 // 平面图：照布局数据画，像建筑师的手绘图纸。大图、缩略图、小地图都是这一个函数，字和细节随比例尺增减。
 // drawPlan(画布, L, { w, h, labels, me, her, route, cam, span, pad }) → { s 每米几像素, at(x,z) → [像素x, 像素y] }
 //   labels：true 全标 | 'few' 只标要紧的 | false 不标；me：{x,z,yaw} 你在哪；her：{x,z} 她在哪；span：{w,d} 按这么大的屋子定比例（几张并排时用同一个，大小才能比）
-import { PAL, FONT, rng, clamp } from 'cw/core.js';
+import { PAL, FONT, rng, clamp, W } from 'cw/core.js';
 import { CREW } from 'cw/crew.js';
 import { PROPS, d as rad } from 'cw/layout-kit.js';
 import { gap } from 'cw/nav.js';
@@ -74,7 +74,7 @@ export function drawPlan(canvas, L, o = {}) {
   if (!e || e.L !== L) { e = still(L, w, h, D, o); e.L = L; STILL.set(key, e); if (STILL.size > 14) STILL.delete(STILL.keys().next().value); }
   if (canvas.width !== e.c.width || canvas.height !== e.c.height) { canvas.width = e.c.width; canvas.height = e.c.height; } const g = canvas.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, canvas.width, canvas.height); g.drawImage(e.c, 0, 0); g.setTransform(D, 0, 0, D, 0, 0);
   const pin = (x, z, t, c) => { const [px, py] = e.at(x, z); g.beginPath(); g.arc(px, py, clamp(e.s * 0.2, 4.5, 9), 0, 7); g.fillStyle = c; g.fill(); g.lineWidth = 2; g.strokeStyle = INK; g.stroke(); if (t) { g.font = `700 ${clamp(e.s * 0.42, 12, 18)}px ${FONT.body}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineWidth = 4; g.strokeStyle = CREAM; g.lineJoin = 'round'; g.strokeText(t, px + 11, py + 0.5); g.fillStyle = INK; g.fillText(t, px + 11, py + 0.5); } };
-  if (o.her) pin(o.her.x, o.her.z, zh.of('pin')`她`, PAL.apricot);
+  if (o.her) pin(o.her.x, o.her.z, W.agentName?.() || zh.of('pin')`她`, PAL.apricot);
   if (o.me) {
     const [px, py] = e.at(o.me.x, o.me.z), r = clamp(e.s * 0.34, 8, 14); g.save(); g.translate(px, py); g.rotate(-o.me.yaw);               // yaw 0 是朝画面里（上）
     const q = g.createRadialGradient(0, 0, 0, 0, 0, r * 5); q.addColorStop(0, ink(0.34)); q.addColorStop(1, ink(0)); g.fillStyle = q; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, r * 5, -PI / 2 - 0.62, -PI / 2 + 0.62); g.closePath(); g.fill();
