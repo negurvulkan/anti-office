@@ -5,7 +5,7 @@
 import { zh, EN } from 'cw/lang.js';
 
 const base = p => String(p ?? '').replace(/\\/g, '/').replace(/\/+$/, '').split('/').pop(), and = l => new Intl.ListFormat(EN ? 'en' : 'zh-CN', { type: 'conjunction' }).format(l);
-const NAMES = /^(Asana|Atlassian|Canva|Claude|Confluence|Figma|GitHub|Gmail|Google|HubSpot|Jira|Linear|Microsoft|Notion|Outlook|Salesforce|SharePoint|Slack|Stripe)\b/;      // 客户端也是放过这一批
+const NAMES = /^(Antigravity|Asana|Atlassian|Canva|Claude|Confluence|Figma|Gemini|GitHub|Gmail|Google|HubSpot|Jira|Linear|Microsoft|Notion|Outlook|Salesforce|SharePoint|Slack|Stripe|Vercel)\b/;      // 客户端也是放过这一批
 const low = s => (EN && /^[A-Z][a-z]/.test(s) && !NAMES.test(s) ? s[0].toLowerCase() + s.slice(1) : s);      // 接在后面的几段，英文小写开头；名字不动；中文原样
 const lines = s => { const l = String(s ?? '').split('\n'); return l.length - (l[l.length - 1] === '' ? 1 : 0); };
 
@@ -70,8 +70,8 @@ export function homeOf(f, l) {
 const PAPER = /\.(md|markdown|txt|rtf|pdf|docx?|xlsx?|pptx?|csv|tsv|html?|png|jpe?g|gif|webp|mp4|mov|webm|mp3|wav|zip)$/i, TEMP = /\/AppData\/Local\/Temp\/|^\/tmp\//i, tail = (file, dir) => { const d = String(dir ?? '').replace(/\\/g, '/').replace(/\/*$/, '/'); return d.length > 1 && file.toLowerCase().startsWith(d.toLowerCase()) ? '/' + file.slice(d.length) : null; };
 export const OUTPUTS_MAX = 50;
 export function isOutput(file, { sent, root, repo = root } = {}) {
-  if (sent) return true; const f = String(file).replace(/\\/g, '/'), at = tail(f, repo); if (/\/Temp\/claude\//i.test(f) || (TEMP.test(f) && tail(f, root) == null)) return false;
-  return !/\/\.claude\/|\/CLAUDE\.md$/.test((at ?? f).replace(/^.*\/\.claude\/worktrees\/[^/]+\//, '/')) && (at == null || PAPER.test(f));
+  if (sent) return true; const f = String(file).replace(/\\/g, '/'), at = tail(f, repo); if (/\/Temp\/claude\/|\/\.system_generated\//i.test(f) || (TEMP.test(f) && tail(f, root) == null)) return false;
+  return !/\/\.claude\/|\/\.gemini\/antigravity\/|\/CLAUDE\.md$|\/GEMINI\.md$/.test((at ?? f).replace(/^.*\/\.claude\/worktrees\/[^/]+\//, '/')) && (at == null || PAPER.test(f));
 }
 
 // 加了几行、减了几行：做成的才算；整份重写的，前面那次不算

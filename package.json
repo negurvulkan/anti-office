@@ -1,0 +1,19 @@
+{
+  "name": "anti-office",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "3D virtual office visualization for Antigravity, ported from lazy088/claude-office",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "bin": {
+    "anti-office": "./host/server.mjs"
+  },
+  "scripts": {
+    "start": "node ./host/server.mjs",
+    "headless": "node ./host/server.mjs --no-window",
+    "test": "node --test ./tests/*.test.mjs"
+  }
+}

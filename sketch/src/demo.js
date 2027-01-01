@@ -208,7 +208,7 @@ export async function init() {
   const veil = document.createElement('div'); veil.style.cssText = 'position:fixed;inset:-10% -30%;z-index:60;pointer-events:none;background:#FFF8EC;border-left:14px solid #FC8416;border-right:14px solid #FC8416;transform:translateX(-140%) skewX(-12deg)'; document.body.append(veil);
   async function swap(fn) { bus.emit('sound', 'whoosh'); await tween(0.2, k => { veil.style.transform = `translateX(${-140 + 140 * k}%) skewX(-12deg)`; }, ease.out); fn(); await tween(0.24, k => { veil.style.transform = `translateX(${140 * k}%) skewX(-12deg)`; }, ease.in); veil.style.transform = 'translateX(-140%) skewX(-12deg)'; }
   const side = id => async c => { const s = D.SIDE[id]; push({ t: 'history', rows: rows(s.story) }); push({ t: 'todo', items: s.todo.map(text => ({ text, status: 'done' })) }); push({ t: 'done', recap: s.recap, files: shelves[id] ?? s.files, seen: true }); return newest(c); };      // 早就做完的会话：进来只把现场摆好
-  const SAMPLE = zh`演示数据 · 没有连接 Claude Code`, hold = on => { if (paused === on) return; paused = on; window.CW.freeze(on); ui('demoNote', on ? zh`已暂停 · 点一下画面或走一步就继续` : SAMPLE); };
+  const SAMPLE = zh`演示数据 · 没有连接 Antigravity`, hold = on => { if (paused === on) return; paused = on; window.CW.freeze(on); ui('demoNote', on ? zh`已暂停 · 点一下画面或走一步就继续` : SAMPLE); };
   const wake = () => hold(false);                                             // 暂停着点了别的：先接着走，不然看着像按钮坏了
   const stir = e => { if (paused && !e.target?.closest?.('#ui .dev') && !/^(Key[BMNP]|Tab|Escape|Backquote|Shift|Control|Alt|Meta|F\d)/.test(e.code ?? '')) { wake(); panel(); } };
   for (const n of ['pointerdown', 'keydown', 'keyup']) addEventListener(n, stir, true);      // 界面会截住按下，截不住松开：按 R 去答题，松手也能把暂停解开

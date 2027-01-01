@@ -1,11 +1,4 @@
-# 打出来的包
-/dist/
-/Claude Office.exe
-
-# 系统自己生成的
-Thumbs.db
-desktop.ini
-~$*
-
-# 以后装的依赖
 node_modules/
+.DS_Store
+dist/
+*.log

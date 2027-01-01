@@ -1,9 +1,0 @@
-{
-  "name": "claudeoffice",
-  "displayName": "Claude Office",
-  "version": "0.6.6",
-  "description": "Unofficial fan project, not affiliated with Anthropic. Shows what is happening in this session, live, in the Claude Office window open on the same computer, and lets you answer Claude’s questions and talk to it from there. 非官方同人作品，和 Anthropic 没有关系。把这个会话里正在发生的事，实时送给同一台电脑上开着的 Claude Office 窗口；在窗口里也能答题、跟她说话。",
-  "author": { "name": "lazy088" },
-  "engines": { "claude-code": ">=2.1.333" },
-  "types": "./types/index.d.ts"
-}

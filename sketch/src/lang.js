@@ -1,7 +1,7 @@
 // 说哪种话。代码里照写中文原句，前面加个 zh：zh`已读取 ${n} 个文件`。中文界面原样出来；英文界面拿原句去 en.js 里查，要填的空在那边写成 {}。
 // 语言在 index.html 最前头就定好了：网址里的 ?lang=、设置里选过的、系统的。换语言和换布景一样，要重开这一页，所以各模块开头那些常量也能放心用。
 export const EN = !document.documentElement.lang.startsWith('zh');
-export const NAME = 'Claude Office';                                          // 这个作品叫什么，中英文都一样。要改名，还有几处写死的：index.html 的标题和开门画面、host.cs 开头、pack.ps1、小模组的 plugin.json
+export const NAME = 'Anti-Office';                                          // 这个作品叫什么，中英文都一样。要改名，还有几处写死的：index.html 的标题和开门画面、host/server.mjs、anti-office-plugin/plugin.json
 const BOOK = EN ? (await import('cw/en.js')).default : null;
 export const lost = new Set();                                                 // en.js 里还没有的原句：先照写中文，测试时翻出来补
 const fill = (s, v) => { let o = s[0]; for (let i = 1; i < s.length; i++) o += `${v[i - 1]}${s[i]}`; return o; };

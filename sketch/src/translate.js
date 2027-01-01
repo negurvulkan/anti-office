@@ -15,9 +15,9 @@ const bare = s => { const t = String(s ?? ''); return (t.replace(/^(?:\s*<system
 const MACHINE = /^\s*(?:(?:Another Claude|A peer) session sent a message[^\n]*\s*)?<(system-reminder|side-sessions-event|ci-monitor-event|github-webhook-activity|task-notification|agent-message|cross-session-message|teammate-message)\b/;      // 别的会话来的信，旧记录里前面还有客户端加的一行英文
 const PIC = /\.(png|jpe?g|gif|webp|bmp)$/i;
 const media = f => (/\.(mp4|m4v|mov|webm|ogv)$/i.test(f) ? 'video' : /\.(mp3|m4a|aac|wav|flac|opus|ogg|oga)$/i.test(f) ? 'audio' : undefined);      // 能直接放的。认哪些后缀照客户端的来，和 host.cs 的 Clips 一样
-const BACKSTAGE = /^(TodoWrite|TaskCreate|TaskUpdate|TaskList|TaskGet|AskUserQuestion|EnterPlanMode|ExitPlanMode|MarkChapter)$|__(update_plan|wrap_up|mark_chapter)$/;      // 待办、收尾、提问各有自己的演法，不当工具演
+const BACKSTAGE = /^(TodoWrite|TaskCreate|TaskUpdate|TaskList|TaskGet|AskUserQuestion|EnterPlanMode|ExitPlanMode|MarkChapter|update_steps|ask_question|update_focus|manage_task|manage_subagents)$|__(update_plan|wrap_up|mark_chapter)$/;      // 待办、收尾、提问各有自己的演法，不当工具演
 const LIVE = new Set(['code', 'run']);                                             // 这两种大屏跟着她写的速度，一段一段出来
-const WRITE = /^(Write|Edit|MultiEdit|NotebookEdit)$/, ASIDE = /\/scratchpad\/|\/\.claude\/(plans|projects\/[^/]+\/memory)\//i;
+const WRITE = /^(Write|Edit|MultiEdit|NotebookEdit|write_file|write_to_file|edit_file|replace_file_content|multi_replace_file_content)$/, ASIDE = /\/scratchpad\/|\/\.claude\/(plans|projects\/[^/]+\/memory)\/|\/\.system_generated\//i;
 const BUTTON = { commit: zh`提交`, create_pr: zh`开 PR`, merge: zh`合并`, fix_ci: zh`修 CI`, address_comments: zh`处理评论`, resolve_conflicts: zh`解决冲突`, verify: zh`验证`, archive: zh`归档`, new_session: zh`新会话` };
 const REASON = { max_turns: zh`步数用完`, error: zh.of('why')`出错`, api_error: zh`模型那边出错`, refusal: zh`她没法回答这个` };
 // 出错的时候，客户端另外还会说一句为什么（公司账号收不到这句）
@@ -62,14 +62,46 @@ export function translator(push, meta = {}) {
 
   // ---- 路径：项目里的写成相对的，别的个人文件夹写成 ~，用户名不上屏幕 ----
   const reg = p => String(p).split(/[\\/]+/).filter(Boolean).map((s, i) => (!i && /^[a-z]:$/i.test(s) ? `(?:${s}|[\\\\/]${s[0]})` : s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))).join('[\\\\/]+');
-  const ROOT = meta.root ? new RegExp(reg(meta.root) + '(?:[\\\\/]+|(?=["\'\\s;]|$))', 'gi') : null, HOME = /(?:[a-z]:|[\\/][a-z])[\\/]+Users[\\/]+[^\\/\s"']+/gi;
+  const ROOT = meta.root ? new RegExp(reg(meta.root) + '(?:[\\\\/]+|(?=["\'\\s;]|$))', 'gi') : null, HOME = /(?:(?:[a-z]:|[\\/][a-z])[\\/]+Users|\/(?:Users|home))[\\/]+[^\\/\s"']+/gi;
   const tidy = s => { const t = String(s ?? ''); return (ROOT ? t.replace(ROOT, m => (/[\\/]$/.test(m) ? '' : '.')) : t).replace(HOME, '~'); }, slash = p => tidy(p).replace(/\\/g, '/');
   const brief = c => flat(tidy(String(c ?? '').replace(/^\s*(?:cd|Set-Location)\s+(?:"[^"]*"?|'[^']*'?|[^\s;&]*)\s*(?:;|&&|$)\s*/i, '')));      // 开头那句"先进哪个文件夹"不写
 
   // ---- 一件工具演成什么。a 是参数，可能还没写完 ----
   // kind：大屏哪一页；name、text：写给人看的；doing：头顶那行字；as、say、obj：聊天记录里归哪一类、怎么说、说的是什么（见 client.js）；quiet：不上大屏；silent：办成了自己另有一行，聊天记录里不重复写
   const other = (name, doing, text, more) => ({ kind: 'other', name, doing, text: text == null ? undefined : clip(flat(text), chars(160)), ...more });
-  function look(tool, a) {
+  // Normalize Antigravity tool names & args to canonical look/outcome format
+  function normTool(tool, a = {}) {
+    switch (tool) {
+      case 'read_file': case 'view_file': case 'view_file_outline': case 'view_code_item':
+        return ['Read', { ...a, file_path: a.file_path ?? a.Path ?? a.AbsolutePath }];
+      case 'write_file': case 'write_to_file':
+        return ['Write', { ...a, file_path: a.file_path ?? a.Path ?? a.TargetFile, content: a.content ?? a.Content ?? a.CodeContent }];
+      case 'edit_file': case 'replace_file_content': case 'multi_replace_file_content':
+        return ['Edit', { ...a, file_path: a.file_path ?? a.Path ?? a.TargetFile, old_string: a.old_string ?? a.Target ?? a.TargetContent, new_string: a.new_string ?? a.Replacement ?? a.ReplacementContent }];
+      case 'run_command': case 'command_status': case 'send_command_input':
+        return ['Bash', { ...a, command: a.command ?? a.CommandLine ?? a.Input ?? (a.CommandId ? `status ${a.CommandId}` : ''), description: a.description ?? a.toolSummary }];
+      case 'grep_search':
+        return ['Grep', { ...a, pattern: a.pattern ?? a.Query ?? a.SearchPath }];
+      case 'find_by_name': case 'list_dir':
+        return ['Glob', { ...a, pattern: a.pattern ?? a.Pattern ?? a.DirectoryPath ?? a.SearchDirectory }];
+      case 'search_web':
+        return ['WebSearch', { ...a, query: a.query ?? a.Query }];
+      case 'read_url_content':
+        return ['WebFetch', { ...a, url: a.url ?? a.Url }];
+      case 'invoke_subagent': case 'swarm':
+        return ['Agent', { ...a, description: a.description ?? a.Role ?? a.brief ?? a.name, prompt: a.prompt ?? a.Prompt ?? a.brief, name: a.name ?? a.Role ?? a.TypeName }];
+      case 'run_workflow':
+        return ['Workflow', { ...a, name: a.name ?? a.Description, script: a.script ?? a.Script ?? '' }];
+      case 'send_message':
+        return ['SendMessage', { ...a, to: a.to ?? a.Recipient }];
+      case 'call_mcp_tool':
+        return [`mcp__${a.ServerName ?? 'mcp'}__${a.ToolName ?? 'tool'}`, a.Arguments ?? a];
+      default:
+        return [tool, a];
+    }
+  }
+  function look(rawTool, rawA) {
+    const [tool, a] = normTool(rawTool, rawA);
     const file = a.file_path ?? a.notebook_path ?? '', path = file ? slash(file) : undefined, say = flat(a.description);
     switch (tool) {
       case 'Read': return PIC.test(file) ? { kind: 'image', path, name: base(file), url: meta.pic?.(file) } : { kind: 'read', path };
@@ -94,8 +126,9 @@ export function translator(push, meta = {}) {
   // 改了哪几处，数出加减各几行。改得太长的那段，行数裁过，加减各多少行另外带着
   const diffOf = r => { const l = r?.structuredPatch, sum = (k, c) => l.reduce((s, p) => s + (p[k] ?? (p.lines ?? []).filter(x => x[0] === c).length), 0); return l?.length ? { plus: sum('plus', '+'), minus: sum('minus', '-') } : {}; };
   // 做完了带回什么
-  function outcome(tool, r, error) {
+  function outcome(rawTool, r, error) {
     if (error != null) return { out: tidy(error), cut: /\[Request interrupted by user/.test(error) || undefined, off: /doesn't want to proceed with this tool use/i.test(error) || undefined }; const n = k => r?.[k] ?? 0;      // cut：不是它自己失败，是你按了停止。off：你没批
+    const [tool] = normTool(rawTool);
     const diff = () => diffOf(r);
     switch (tool) {
       case 'Read': return r?.file?.content ? { text: r.file.content, line: r.file.startLine } : {};
@@ -166,7 +199,8 @@ export function translator(push, meta = {}) {
   const give = (file, more) => { if (!file || (!more?.sent && ASIDE.test(whole(file)))) return; const k = slash(file), was = made.get(k); made.delete(k); made.set(k, { ...was, file: whole(file), at: now, ...more }); };
   // rev：写成以后又改过几回。改的时候对不上原来那段字的（只有裁短的、用命令改的），就当不知道现在的内容，不拿旧的充数
   const reword = (file, text) => { const g = made.get(slash(file)); if (g && (g.text !== undefined || typeof text === 'string')) Object.assign(g, { text, size: typeof text === 'string' ? long(text) : undefined, rev: (g.rev ?? 0) + 1 }); };
-  function wrote(tool, a, r, main = true) {
+  function wrote(rawTool, rawA, r, main = true) {
+    const [tool, a] = normTool(rawTool, rawA);
     if (WRITE.test(tool)) {
       const file = a.file_path ?? a.notebook_path, anew = tool === 'Write', born = anew && r?.type !== 'update', d = diffOf(r); mark(file, { plus: born ? linesOf(a.content ?? '') : d.plus, minus: d.minus, born, anew }); if (main && anew) give(file);
       const had = made.get(slash(file))?.text, cut = a.old_string, put = () => a.new_string ?? ''; reword(file, anew ? a.content : !cut || !had?.includes(cut) ? undefined : a.replace_all ? had.replaceAll(cut, put) : had.replace(cut, put));
@@ -192,7 +226,7 @@ export function translator(push, meta = {}) {
   // mine：这个会话用的是客户端的单子，Claude Code 自己那种（TodoWrite、TaskCreate）就不看了；moved：你说完话以后她动过它；old：是你插话之前的；cut：停在半路；
   // ticked：她收尾了，全打勾；squeezed：动过以后对话压缩过；waits：这一轮完了，后台的小助手还没完，或者刚完、还没来叫她；ended：这一轮已经完过了；atTool：她最后在用工具，不是在说话；
   // midway：窗口打开时她正干到一半；seg：你开过几回口（插话也算），后台的小助手只等你最近一回开口以后派的
-  const LIST = /^(TodoWrite|TaskCreate|TaskUpdate)$|__(update_plan|wrap_up)$/, STATE = { pending: 'todo', in_progress: 'doing', completed: 'done' };
+  const LIST = /^(TodoWrite|TaskCreate|TaskUpdate|update_steps)$|__(update_plan|wrap_up)$/, STATE = { pending: 'todo', in_progress: 'doing', completed: 'done', done: 'done', skipped: 'done', failed: 'todo' };
   const plain = s => flat(String(s ?? '').replace(/`([^`]+)`/g, '$1').replace(/\*\*([^*]+)\*\*/g, '$1').replace(/\[([^\]]+)\]\([^)\s]*\)/g, '$1'));      // 客户端那边反引号、加粗、链接都画出来，板子上只写字
   const items = l => (Array.isArray(l) ? l : []).flatMap(x => { const c = x?.content ?? x?.text, text = /^(string|number)$/.test(typeof c) ? plain(c) : ''; return text ? [{ text, status: STATE[x.status] ?? 'todo' }] : []; });
   const away = () => [...crew.values()].some(c => !c.over && c.seg === seg) || [...jobs.values()].some(j => j.flow && !j.state && j.seg === seg), offers = () => !!recap && (stuck(recap) || acts(recap).some(x => (x.action ? x.action !== 'new_session' : x.label)));
@@ -211,6 +245,7 @@ export function translator(push, meta = {}) {
     if (/__wrap_up$/.test(tool)) { if (plain(a.recap) && !away() && ![...uses.values()].some(u => u.id !== id && /^(Agent|Task|Workflow)$/.test(u.tool))) ticked = true; return pin(); }
     if (/__update_plan$/.test(tool)) { mine = true; plan = steps(plan, a); } else if (mine) return;
     else if (tool === 'TodoWrite') plan = items(a.todos);
+    else if (tool === 'update_steps') plan = items((a.steps ?? []).map(s => ({ content: s.title ?? s.content, status: s.status })));
     else {
       const k = tool === 'TaskCreate' ? id : String(a.taskId ?? a.task_id ?? ''), was = tasks.get(k), text = plain(a.subject); if (!k || (!text && !was)) return;      // 没听过名字的不上板：客户端重开过的会话，她接着给旧的那几条打勾，名字在旧记录里，这边只看得到编号
       a.status === 'deleted' ? tasks.delete(k) : tasks.set(k, { text: text || was.text, status: a.status ? STATE[a.status] ?? 'todo' : was?.status ?? 'todo' }); plan = [...tasks.values()];

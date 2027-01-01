@@ -23,19 +23,19 @@ export function liver({ dir, ui, swap, panel }) {
   let mod = null, first = null, doing = '', put = false, fresh = false, bad = false; const NEW = zh`小模组有新的一版`;      // mod：小程序看到的（state 见 host.cs 的 ModNow）；doing：正在放；put：这回刚装上；fresh：是把旧的换掉的；bad：没放成
   const look = async (how = '') => { const r = await (how ? post(`/mod?do=${how}`) : fetch('/mod')).catch(() => null); if (r?.ok) mod = await r.json().catch(() => mod); return !!r?.ok; };
   const later = v => { try { return v ? sessionStorage.setItem('cw-later', '1') : sessionStorage.getItem('cw-later'); } catch { return null; } };      // 你说过先不装：换布景重开时不再自己翻开
-  const SEE = zh`- **它能看到**：你和 Claude 说的话，她用的工具和拿到的结果（读到的文件、命令的输出），待办和用量，还有客户端里开在这台电脑上的会话叫什么、在哪个文件夹。认得出来的密钥、密码会先遮掉，但不保证遮全；图片、视频、音频和你点开预览的文件不遮。\n- **送到哪**：只送到这台电脑上的这个窗口，它自己不往网上发，内容也不存盘。只有窗口崩溃时例外：Edge 会留一份崩溃报告，里面可能有对话，也可能发给微软。\n- **能替你做什么**：你在这个窗口里说的话、答的题，它转给 Claude，在她看来就是你说的；你点一个未连接的会话，它请客户端翻到那一个。别的都不做：不改你的客户端，也不替你点同意，批准和计划要去客户端里点。\n`;
-  const TRY = zh`1. 打开 Claude 桌面版的 **Code** 页，新开一个会话，随便说句话，她就动起来了。\n2. 想让已经开着的会话也接上，在那个会话里输入 \`/reload-plugins\`。\n\n还是没动静，对一遍：\n\n- Claude Code 要 2.1.333 或更新。在会话里输入 \`/status\` 能看到，旧了就更新 Claude 桌面版。\n- 会话要开在这台电脑上。普通聊天、Cowork、云端、WSL 和 SSH 里的，这边看不到。\n- 打开项目文件夹时，要点过"信任"。\n- 公司账号（Team、Enterprise）或者公司管着的电脑，可能被管理员关掉了。没关的，也看不到等批准和压缩。\n- 电脑上设了代理的，把 \`127.0.0.1\` 加进环境变量 \`NO_PROXY\`。`;
+  const SEE = zh`- **它能看到**：你和 Antigravity 说的话，她用的工具和拿到的结果（读到的文件、命令的输出），待办和用量，还有本地 Antigravity 会话的标题和项目文件夹。认得出来的密钥、密码会先遮掉，但不保证遮全；图片、视频、音频和你点开预览的文件不遮。\n- **送到哪**：只送到这台电脑上的这个窗口，它自己不往网上发，内容也不存盘。\n- **能替你做什么**：你在这个窗口里答的题、说的话，通过本地桥接和 Hook 转给 Antigravity；批准操作仍在 Antigravity 里点。\n`;
+  const TRY = zh`1. 在 Antigravity 中新开一个会话，或者在已打开的会话里发一条消息，她就动起来了。\n2. 如果刚装上插件，在 Antigravity 里的 Customizations 页面确认 **anti-office** 已启用，或新开一个对话。\n\n还是没动静，对一遍：\n\n- 会话要在本机运行（\`~/.gemini/antigravity/brain/\` 下有记录）。\n- 确认 \`~/.gemini/config/plugins/anti-office/hooks/hooks.json\` 已就绪，也可以在下方点击“装上”自动安装。\n- 本机如果设了代理环境变量，请把 \`127.0.0.1\` 加进 \`NO_PROXY\`。`;
   function page() {
-    const at = `\`${(mod?.at ?? '').replace(/^[a-z]:\\Users\\[^\\]+/i, '%USERPROFILE%')}\``, off = zh`- **不想要了**：删掉这个文件夹就行，${at}`, busy = !!doing, st = mod?.state;      // 用户名不上屏幕；这样写的路径，粘到资源管理器的地址栏里照样能去
-    if (bad) return { md: zh`## 没放进去\n多半是那个文件夹正被别的程序占着，等一下再点一次。\n\n自己动手也一样：把下载的 \`claudeoffice\` 文件夹，整个放进 ${at.replace(/\\claudeoffice`$/, '`')}。`, acts: [['put', zh`再试一次`, 'hot'], ['go', mod?.state === 'old' ? zh`先不换` : zh`先不装`]], busy };
-    if (here?.up && st === 'ok' && !here.mail) return { md: zh`## ${put ? zh`换好了` : zh`这个会话还在用旧的`}\n正看着的这个会话，过半分钟左右会自己换成新的，到时候就能在这儿说话、答题了。一直没换，就新开一个会话，或者在它里面输入 \`/reload-plugins\`。\n\n${SEE}${off}`, acts: [['show', zh`打开所在位置`]] };
-    if (here?.up && st === 'ok' && fresh) return { md: zh`## 换好了\n正开着的会话，过半分钟左右会自己换成新的。一直没换，就新开一个会话，或者在它里面输入 \`/reload-plugins\`。\n\n${SEE}${off}`, acts: [['show', zh`打开所在位置`]] };
+    const at = `\`${(mod?.at ?? '').replace(/^[a-z]:\\Users\\[^\\]+|^\/(?:Users|home)\/[^/]+/i, '~')}\``, off = zh`- **不想要了**：删掉这个文件夹就行，${at}`, busy = !!doing, st = mod?.state;
+    if (bad) return { md: zh`## 没放进去\n多半是那个文件夹正被别的程序占着，等一下再点一次。\n\n自己动手也一样：把项目里的 \`anti-office-plugin\` 文件夹，放到 ${at.replace(/\/anti-office`$/, '`')}。`, acts: [['put', zh`再试一次`, 'hot'], ['go', mod?.state === 'old' ? zh`先不换` : zh`先不装`]], busy };
+    if (here?.up && st === 'ok' && !here.mail) return { md: zh`## ${put ? zh`换好了` : zh`这个会话还在用旧的`}\n正看着的这个会话，新开一个对话即可使用最新版本。\n\n${SEE}${off}`, acts: [['show', zh`打开所在位置`]] };
+    if (here?.up && st === 'ok' && fresh) return { md: zh`## 换好了\n新开的会话会自动使用新版插件。\n\n${SEE}${off}`, acts: [['show', zh`打开所在位置`]] };
     if (here?.up && st !== 'old') return { md: zh`## 接上了\n新开的会话会自己连上来。按 \`Tab\` 看都有哪些，点一下就换过去。\n\n${SEE}${st === 'ok' ? off : ''}`, acts: st === 'ok' && [['show', zh`打开所在位置`]] };
-    if (st === 'none') return { md: zh`## 还差一步：把小模组装进 Claude\n小模组是 Claude 里的一个小插件。装上以后，你新开的会话会把正在发生的事送到这边来，她就跟着动了。\n\n${SEE}${off}${mod.claude ? '' : zh`\n\n这台电脑上还没用过 Claude Code。先装好 Claude 桌面版，在 Code 页开过一次会话，再来装这个。`}`, acts: [['put', zh`装上`, 'hot'], ['go', zh`先不装`]], busy };
-    if (st === 'old') return { md: zh`## 小模组有新的一版\n现在装着的是旧的。换上以后，新开的会话用新的，正开着的过一会儿也会自己换过去。\n\n${SEE}${off}`, acts: [['put', zh`换上`, 'hot'], ['go', zh`先不换`]], busy };
+    if (st === 'none') return { md: zh`## 还差一步：把小模组装进 Antigravity\n小模组是 Antigravity 里的一个插件（hooks + skill）。装上以后，你的会话会把正在发生的事实时送到这边来，她就跟着动了。\n\n${SEE}${off}${mod.claude ? '' : zh`\n\n还没检测到 \`~/.gemini\` 目录。先运行一次 Antigravity，再来装这个。`}`, acts: [['put', zh`装上`, 'hot'], ['go', zh`先不装`]], busy };
+    if (st === 'old') return { md: zh`## 小模组有新的一版\n现在装着的是旧的。换上以后，新开的会话用新的。\n\n${SEE}${off}`, acts: [['put', zh`换上`, 'hot'], ['go', zh`先不换`]], busy };
     if (st === 'other') return { md: zh`## 装不了：那里已经有一个同名的文件夹\n${at} 里面不是 ${NAME} 的小模组，没敢动它。看看是什么，挪开以后再来装。`, acts: [['show', zh`打开所在位置`], ['go', zh`先不装`]] };
-    if (st === 'gone') return { md: zh`## 下载的文件不全\n旁边少了 \`claudeoffice\` 文件夹。把压缩包重新解压一遍，再打开里面的程序。` };
-    return { md: `## ${put ? zh`装好了，去 Claude 里新开一个会话` : zh`还没有会话连上来`}\n${TRY}` };
+    if (st === 'gone') return { md: zh`## 文件不全\n旁边少了 \`anti-office-plugin\` 文件夹。请检查项目目录是否完整。` };
+    return { md: `## ${put ? zh`装好了，去 Antigravity 里开一个新会话` : zh`还没有会话连上来`}\n${TRY}` };
   }
   const turnTo = () => { ui('hold'); ui('makeWay'); return ui('menu', true, 'link'); };      // 从通知上点过来：开着的窗口先收起，答到一半的题先放着
   const LINK = {
@@ -43,7 +43,7 @@ export function liver({ dir, ui, swap, panel }) {
     async act(k) { if (k === 'show') return post('/mod?do=show'); if (doing) return; doing = k; const was = mod?.state; ui('linked'); const ok = await look('put'); doing = ''; bad = !ok; put = ok && mod.state === 'ok'; fresh = put && (fresh || was === 'old'); if (put) ui('clearToasts', NEW); if (!ui('linked') && bad) ui('toast', { title: zh`小模组没放进去`, text: zh`点这里再试一次`, level: 'fail', safe: true, mine: true, act: turnTo }); },      // 没等结果就关了这一页的，也得知道没放成
   };
   // 还没有人连上来时，顶上那条写什么
-  const wants = () => { if (!on || here) return; const st = mod?.state; if (st && st !== 'ok') ui('banner', st === 'old' ? NEW : zh`小模组还没装，她还动不了`, ['Esc', st === 'old' ? zh.of('old')`看怎么装` : zh`看怎么装`]); else if (told || put) ui('banner', zh`还没有会话连上来。在 Claude 的 Code 页新开一个，说句话就有了`, ['Esc', zh`看别的原因`]); };
+  const wants = () => { if (!on || here) return; const st = mod?.state; if (st && st !== 'ok') ui('banner', st === 'old' ? NEW : zh`小模组还没装，她还动不了`, ['Esc', st === 'old' ? zh.of('old')`看怎么装` : zh`看怎么装`]); else if (told || put) ui('banner', zh`还没有会话连上来。在 Antigravity 里新开一个对话，说句话就有了`, ['Esc', zh`看别的原因`]); };
 
   // ---- 收 ----
   async function listen() {
@@ -216,16 +216,17 @@ export function liver({ dir, ui, swap, panel }) {
 
   // ---- 输出内容文件：真的在你电脑上 ----
   // 界面上的 path 是给人看的：个人文件夹写成了 ~。真要去硬盘上找，用原来那个文件夹（dir）加名字
-  const full = f => { const at = f.dir ? `${f.dir}/${f.name}` : f.path; return (/^([a-z]:|[\\/])/i.test(at) ? at : `${here.root}/${at}`).replace(/\//g, '\\'); }, sorry = (title, text) => ui('toast', { title, text, safe: true, level: 'fail' });
-  const TEXT = /^[^.].*\.(md|mdx|markdown|txt|log|csv|tsv|rst|tex|json|jsonl|xml|ya?ml|toml|ini|html?|css|scss|tsx?|jsx|vue|svelte|c|h|cc|cpp|hpp|cs|java|kt|go|rs|rb|php|swift|lua|sql)$/i;      // 和 host.cs 的 Texts 一样，改一边要改另一边
+  const joinPath = (a, b) => (/^[a-z]:/i.test(a) ? `${a}\\${b}`.replace(/\//g, '\\') : `${a}/${b}`.replace(/\/+/g, '/'));
+  const full = f => { const at = f.dir ? `${f.dir}/${f.name}` : f.path; return /^[a-z]:|[\\/]/i.test(at) ? (/^[a-z]:/i.test(at) ? at.replace(/\//g, '\\') : at) : joinPath(here?.root ?? '', at); }, sorry = (title, text) => ui('toast', { title, text, safe: true, level: 'fail' });
+  const TEXT = /^[^.].*\.(md|mdx|markdown|txt|log|csv|tsv|rst|tex|json|jsonl|xml|ya?ml|toml|ini|html?|css|scss|tsx?|jsx|vue|svelte|c|h|cc|cpp|hpp|cs|java|kt|go|rs|rb|php|swift|lua|sql|mjs|cjs|py|sh)$/i;
   // 是什么编码：开头有记号的照记号，像 UTF-8 的就是，都不是的当简体中文 Windows 的老编码。stream：截断的地方可能是半个字，不算错
   const words = b => { const u = new Uint8Array(b, 0, Math.min(2, b.byteLength)), k = u[0] * 256 + u[1]; if (k === 0xFFFE) return new TextDecoder('utf-16le').decode(b); if (k === 0xFEFF) return new TextDecoder('utf-16be').decode(b); try { return new TextDecoder('utf-8', { fatal: true }).decode(b, { stream: true }); } catch { return new TextDecoder('gb18030').decode(b); } };
   const WATCH = {
     link: LINK, warm: false,                                                   // warm：开门前正在彩排，照能说话的样子画
     get deaf() { return this.warm || here?.mail ? '' : here ? zh`小模组是旧的，这个会话只能看` : zh`还没有会话连上来`; },      // 说话、答题现在行不行：不行的话，为什么
     reads: f => TEXT.test(f.name),
-    // 话里插着的图上哪儿取：只认这台电脑上的图片文件，相对的从项目文件夹（文档里的从它自己那个文件夹）算起。/c/… 是 Git Bash 的写法
-    pic: (to, dir) => { const PIC = /\.(png|jpe?g|gif|webp|bmp)$/i; let at = to.replace(/^file:\/\/\/(?=[a-z]:)/i, '').replace(/^\/([a-z])\//i, '$1:/'); if (!PIC.test(at)) at = at.replace(/(\.(?:png|jpe?g|gif|webp|bmp))[?#][^\\/]*$/i, '$1'); return /^(?:[a-z][a-z0-9+.-]+:|\/\/|\\\\)/i.test(at) || !PIC.test(at) || !here ? null : `/pic?p=${encodeURIComponent(/^([a-z]:|[\\/])/i.test(at) ? at.replace(/\//g, '\\') : `${dir ?? here.root}/${at}`.replace(/\//g, '\\'))}`; },
+    // 话里插着的图上哪儿取：支持 macOS/Linux POSIX 路径和 Windows 路径
+    pic: (to, dir) => { const PIC = /\.(png|jpe?g|gif|webp|bmp)$/i; let at = to.replace(/^file:\/\/\//i, match => (to.slice(8, 10).match(/^[a-z]:/i) ? '' : '/')).replace(/^\/([a-z])\//i, '$1:/'); if (!PIC.test(at)) at = at.replace(/(\.(?:png|jpe?g|gif|webp|bmp))[?#][^\\/]*$/i, '$1'); return /^(?:[a-z][a-z0-9+.-]+:|\/\/|\\\\)/i.test(at) || !PIC.test(at) || !here ? null : `/pic?p=${encodeURIComponent(/^[a-z]:/i.test(at) ? at.replace(/\//g, '\\') : at.startsWith('/') ? at : joinPath(dir ?? here.root, at))}`; },
     // 从硬盘上现读，和客户端一样：看到的是它现在的样子，她写完又改过、用命令改过都算
     async see(f, still) {
       const r = await fetch(`/read?p=${encodeURIComponent(full(f))}`).catch(() => null), b = r?.ok && await r.arrayBuffer().catch(() => null), had = r && !r.ok && r.status !== 410 && f.text; if (!still()) return; if (r?.status === 410) return sorry(zh`没找到这个文件`, zh`可能已经挪走或者改名了`);      // 小程序是旧的、还不会读（404），或者在网络共享上、路径太长：手里记着全文的，先看那份
