@@ -3,7 +3,8 @@
  * the Anti-Office / Claude-Office NDJSON event protocol expected by sketch/src/translate.js.
  */
 
-import { basename } from 'node:path';
+import { existsSync } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
 import { cut, trim } from './redact.mjs';
 
 const STEP_STATUS_MAP = {
@@ -164,10 +165,24 @@ export function extractUsage(entry) {
   };
 }
 
+/** Infer git/project root directory from a file path found in tool calls. */
+function inferProjectRoot(filePath) {
+  if (!filePath || typeof filePath !== 'string' || !filePath.startsWith('/')) return '';
+  if (filePath.includes('/.gemini/') || filePath.startsWith('/tmp/')) return '';
+  let cur = dirname(filePath);
+  for (let i = 0; i < 8; i++) {
+    if (existsSync(join(cur, '.git')) || existsSync(join(cur, 'package.json'))) return cur;
+    const parent = dirname(cur);
+    if (parent === cur) break;
+    cur = parent;
+  }
+  return '';
+}
+
 /** Extract a session title and workspace hint from transcript entries. */
 export function summarizeTranscriptMeta(entries, fallbackRoot = '') {
   let title = '';
-  let root = fallbackRoot;
+  let root = fallbackRoot && !fallbackRoot.endsWith('/.gemini') ? fallbackRoot : '';
   let lastTimestamp = 0;
   let status = 'idle';
 
@@ -186,6 +201,17 @@ export function summarizeTranscriptMeta(entries, fallbackRoot = '') {
       if (m) root = m[1].trim();
     }
     if (entry?.type === 'PLANNER_RESPONSE') {
+      if (!root && Array.isArray(entry.tool_calls)) {
+        for (const tc of entry.tool_calls) {
+          const args = normalizeArgsObject(tc?.args);
+          const candidate = args.Path ?? args.AbsolutePath ?? args.TargetFile ?? args.DirectoryPath ?? args.SearchDirectory ?? args.Cwd;
+          const inferred = inferProjectRoot(candidate);
+          if (inferred) {
+            root = inferred;
+            break;
+          }
+        }
+      }
       if (Array.isArray(entry.tool_calls) && entry.tool_calls.length > 0) status = 'busy';
       else if (entry.status === 'DONE') status = 'idle';
     }

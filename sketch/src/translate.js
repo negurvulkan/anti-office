@@ -306,6 +306,7 @@ export function translator(push, meta = {}) {
       else if (r.who === 'told') { if (!mid) recap = null; if (!/<status>/.test(r.text)) continue; const s = slip(r.text ?? ''), was = s.of !== 'cmd' && out.findLast(x => x.kind === s.of && (s.of === 'flow' || x.text === s.name)); if (was) was.state = s.state; else row(s.name, { kind: 'bg', of: s.of, state: s.state }); }
       else if (r.who !== 'do') continue;
       else if (/__wrap_up$/.test(tool)) { if (ok) { if (wraps.length && wraps[wraps.length - 1].at == null) wraps.pop(); wraps.push({ r: a }); recap = a; } }
+      else if (LIST.test(tool)) { if (ok) jot('p' + n, tool, a); }
       else if (tool === 'AskUserQuestion') { const got = ok ? r.result?.answers ?? a.answers ?? {} : {}; row(a.questions?.[0]?.question, { kind: 'ask', ...batch, list: (a.questions ?? []).map(q => ({ h: q.header, q: q.question, a: String(got[q.question] ?? '') })) }); }
       else if (tool === 'ExitPlanMode') row('', { kind: 'plan', ...batch, end: ok ? '' : 'no' });
       else if (/^(Agent|Task)$/.test(tool)) row(flat(a.name ?? a.description), { kind: 'agent', ...batch, state });

@@ -34,7 +34,7 @@ export class AntigravityWatcher {
 
   start() {
     this.scan();
-    this.timer = setInterval(() => this.scan(), 1200);
+    this.timer = setInterval(() => this.scan(), 500);
   }
 
   stop() {
@@ -120,10 +120,10 @@ export class AntigravityWatcher {
       state.lastTimestamp = meta.lastTimestamp || item.mtimeMs;
       state.status = meta.status;
 
-      // On first discovery of recently active sessions, register the room without flooding
+      // On first discovery of recently active sessions (or at least the latest one), register the room
       if (isNew) {
         state.processedIndex = entries.length - 1;
-        if (now - item.mtimeMs < ACTIVE_MS) {
+        if (now - item.mtimeMs < ACTIVE_MS || item === discovered[0]) {
           this.onSessionActive(item.id);
         }
         continue;

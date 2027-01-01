@@ -112,7 +112,6 @@ export function createHostServer(options = {}) {
   const reply = rand(24);
   const pass = rand(24);
   let ticket = rand(24);
-  let spentAt = Infinity;
   let kept = '{}';
   let fell = false;
 
@@ -163,14 +162,13 @@ export function createHostServer(options = {}) {
   function sendReplay(id) {
     const r = rooms.get(id);
     if (!r) return;
-    r.again = true;
-    if (!r.fromHook) {
-      const history = watcher.getHistoryRows(id);
-      if (history && history.length > 0) {
-        r.again = false;
-        broadcast(history.map((ev) => `${id}\t${JSON.stringify(ev)}\n`).join(''));
-      }
+    const history = watcher.getHistoryRows(id);
+    if (history && history.length > 0) {
+      r.again = false;
+      broadcast(history.map((ev) => `${id}\t${JSON.stringify(ev)}\n`).join(''));
+      return;
     }
+    r.again = true;
   }
 
   function readBody(req, limit = BODY_MAX) {
@@ -308,6 +306,14 @@ export function createHostServer(options = {}) {
       }
 
       if (req.method === 'GET' && (pathname === '/' || pathname === '/index.html')) {
+        if (!url.searchParams.has('demo') && !url.searchParams.has('shot')) {
+          const next = new URLSearchParams(url.searchParams);
+          next.set('demo', 'live');
+          const dest = hasPass(req) ? `/?${next.toString()}` : `/?${next.toString()}#${ticket}`;
+          res.writeHead(302, { Location: dest });
+          res.end();
+          return;
+        }
         const nonce = rand(16);
         let html = readFileSync(join(sketchDir, 'index.html'), 'utf8');
         html = html
@@ -353,12 +359,11 @@ export function createHostServer(options = {}) {
 
       if (pathname === '/enter' && req.method === 'POST') {
         const given = await readBody(req, 200);
-        if (given !== ticket || Date.now() > spentAt) {
+        if (given !== ticket) {
           res.writeHead(403).end();
           return;
         }
         if (options.quiet) ticket = rand(24);
-        else if (spentAt === Infinity) spentAt = Date.now() + TICKET_MS;
         res.writeHead(204, {
           'Set-Cookie': `pass=${pass}; Path=/; HttpOnly; SameSite=Strict`,
         });
@@ -795,8 +800,7 @@ if (isMain) {
 
   const info = await host.start();
   if (!args.quiet) {
-    console.log(`Anti-Office listening at http://127.0.0.1:${info.port}`);
-    console.log(`Open URL: ${info.url}`);
+    console.log(`Anti-Office live URL: ${info.url}`);
   }
   if (!args.noWindow) {
     const launched = launchBrowserWindow(info.url, args.home);
