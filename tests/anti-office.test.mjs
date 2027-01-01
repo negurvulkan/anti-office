@@ -217,3 +217,12 @@ test('host server auth, feed, rows, read, and hook bridge end-to-end', async () 
     rmSync(tmpProject, { recursive: true, force: true });
   }
 });
+
+test('i18n translation dictionaries en.js and de.js have 100% key parity', async () => {
+  const en = (await import('../sketch/src/en.js')).default;
+  const de = (await import('../sketch/src/de.js')).default;
+  const missingInDe = Object.keys(en).filter((k) => !(k in de));
+  const extraInDe = Object.keys(de).filter((k) => !(k in en));
+  assert.deepEqual(missingInDe, []);
+  assert.deepEqual(extraInDe, []);
+});

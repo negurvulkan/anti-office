@@ -690,7 +690,7 @@ const GROW = {
 
 // ================================================================ 会议室的屏：待机，只写时间、日期和这间叫什么
 function tvScreen(p) {
-  const name = p.name ?? W.layout.rooms.find(r => p.x > r.x0 - 0.3 && p.x < r.x1 + 0.3 && p.z > r.z0 - 0.3 && p.z < r.z1 + 0.3)?.name ?? zh`会议室`; needFont(`96px ${FONT.head}`, name + '0123456789:月日星期一二三四五六' + (EN ? 'SunMonTueWedThuFriSatJanFebMarAprMayJunJulAugSepOctNovDec, ' : ''));
+  const name = p.name ?? W.layout.rooms.find(r => p.x > r.x0 - 0.3 && p.x < r.x1 + 0.3 && p.z > r.z0 - 0.3 && p.z < r.z1 + 0.3)?.name ?? zh`会议室`; needFont(`96px ${FONT.head}`, name + '0123456789:月日星期一二三四五六' + (EN ? 'SunMonTueWedThuFriSatJanFebMarAprMayJunJulAugSepOctNovDecSoMoDiMiDoFrSaMärMaiOktDezäöüÄÖÜß., ' : ''));
   const t = canvasTex(1280, 720, (g, w, h) => {
     g.globalAlpha = 1; const d = clockNow(), s = g.createLinearGradient(0, 0, w, h); s.addColorStop(0, '#33407A'); s.addColorStop(1, '#55699F'); g.fillStyle = s; g.fillRect(0, 0, w, h); disc(g, 1080, 640, 330, 'rgba(255,208,166,.16)'); disc(g, 1200, 470, 200, 'rgba(255,248,236,.10)'); disc(g, 940, 720, 160, 'rgba(143,180,222,.22)');
     g.fillStyle = PAL.milk; g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.font = `56px ${FONT.head}`; g.fillText(name, 84, 128); g.font = `270px ${FONT.head}`; g.fillText(`${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`, 72, 440); g.globalAlpha = 0.78; g.font = `52px ${FONT.head}`; g.fillText(zh`${d.getMonth() + 1} 月 ${d.getDate()} 日　星期${'日一二三四五六'[d.getDay()]}`, 84, 540);

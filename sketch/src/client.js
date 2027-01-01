@@ -2,11 +2,12 @@
 // 说法和规矩只在这一个文件里。客户端更新以后变了样，对着真的改这里就行，别处只管画。
 // 照的是客户端 19.39161.7.0。中文照它的中文界面；没见过它怎么说的，照同样的口气拟的，后面标了「拟」。
 // 英文在 en.js 里，是客户端的原句：头一段大写开头，后面几段小写；只有一个的写 a file，不写 1。
-import { zh, EN } from 'cw/lang.js';
+import { zh, EN, LANG } from 'cw/lang.js';
 
-const base = p => String(p ?? '').replace(/\\/g, '/').replace(/\/+$/, '').split('/').pop(), and = l => new Intl.ListFormat(EN ? 'en' : 'zh-CN', { type: 'conjunction' }).format(l);
+const base = p => String(p ?? '').replace(/\\/g, '/').replace(/\/+$/, '').split('/').pop(), and = l => new Intl.ListFormat(LANG === 'de' ? 'de' : EN ? 'en' : 'zh-CN', { type: 'conjunction' }).format(l);
 const NAMES = /^(Antigravity|Asana|Atlassian|Canva|Claude|Confluence|Figma|Gemini|GitHub|Gmail|Google|HubSpot|Jira|Linear|Microsoft|Notion|Outlook|Salesforce|SharePoint|Slack|Stripe|Vercel)\b/;      // 客户端也是放过这一批
-const low = s => (EN && /^[A-Z][a-z]/.test(s) && !NAMES.test(s) ? s[0].toLowerCase() + s.slice(1) : s);      // 接在后面的几段，英文小写开头；名字不动；中文原样
+const DE_NOUNS = /^(Datei|Dateien|Befehl|Befehle|Web|Code|Subagent|Subagenten|Seite|Seiten|Tools|Skill|Workflow|Plan|Sitzung|Nachricht)\b/;
+const low = s => (EN && /^[A-Z][a-z]/.test(s) && !NAMES.test(s) && !(LANG === 'de' && DE_NOUNS.test(s)) ? s[0].toLowerCase() + s.slice(1) : s);      // 接在后面的几段，英文小写开头；名字和德语名词不动；中文原样
 const lines = s => { const l = String(s ?? '').split('\n'); return l.length - (l[l.length - 1] === '' ? 1 : 0); };
 
 // 能合起来数的几类：[做完了, 正在做, 没做成, 几个什么]。读、写、改按不同的文件数，别的按次数

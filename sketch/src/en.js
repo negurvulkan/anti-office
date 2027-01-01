@@ -166,7 +166,7 @@ export default {
   'name|小助手': 'Helper', '：': ': ', '{} 字': n => c(n, 'character'),
 
   // 草图控制（demo.js）
-  '，': ', ', '{}：{}': '{}: {}', '演示数据 · 没有连接 Claude Code': 'Demo data · not connected to Antigravity', '重演 · 放的是录下来的真事': 'Replay · recorded from real work',
+  '，': ', ', '{}：{}': '{}: {}', '演示数据 · 没有连接 Antigravity': 'Demo data · not connected to Antigravity', '重演 · 放的是录下来的真事': 'Replay · recorded from real work',
   '已暂停 · 点一下画面或走一步就继续': 'Paused · click or take a step to resume', '周报': 'weekly-reports', '周五 9:00': 'Fri 9:00', '要不要先发到预发环境试一遍？': 'Want me to try it on staging first?', '发到预发环境': 'Deploy to staging',
   '等我看完再说': 'Let me read first', '演示：当作已经到 {} 了': 'Demo: let’s say it’s {}', '把便签重做一版': 'Rebuild the sticky notes app', '记下了：{}。': 'Noted: {}.', '想想这周怎么安排': 'Think through my plan for this week',
   '服务器暂时太忙': 'The server is overloaded right now', '给结账页加上开发票': 'Add invoices to the checkout page', '把所有小工具过一遍': 'Go through all the little tools', '批量改标题': 'Update all the page titles',

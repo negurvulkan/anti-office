@@ -4,7 +4,7 @@
 import { W, bus, tween, ease, clamp, lasted, fewer } from 'cw/core.js';
 import { drawPlan } from 'cw/plan.js';
 import * as Cl from 'cw/client.js';
-import { zh, EN, chars } from 'cw/lang.js';
+import { zh, EN, LANG, chars } from 'cw/lang.js';
 
 const GUARD = 0.6, ARM = 1.5, CPS = chars(40);          // 出现后多久才收按键；选中后多久才交出去；每秒几个字
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -934,14 +934,14 @@ export async function init() {
   }
   function hop(id) { const L = W.layouts?.[id]; if (!L) return; if (hot4(L)) return setMenu(false); W.swapLayout?.(id, here()); }
   // 换语言也要重开这一页，布景不变。记不下来的话（浏览器不让存），这一次写在网址里
-  function speak(en) { if (en === EN) return; const v = en ? 'en' : 'zh'; let lang = null; try { localStorage.setItem('cw-lang', v); } catch { lang = v; } W.swapLayout?.(W.layout.id, { ...here(), lang }); }
+  function speak(v) { if (v === LANG) return; let lang = null; try { localStorage.setItem('cw-lang', v); } catch { lang = v; } W.swapLayout?.(W.layout.id, { ...here(), lang }); }
   const plan = (c, L, o) => { const r = c.getBoundingClientRect(); if (r.width > 8) drawPlan(c, L, { w: r.width, h: r.height, ...o }); }, menu = { on: false, page: 'look' };
   function setMenu(v, page) {
     if (v === menu.on || (v && (busy() || bk.on || W.overlay))) return; const link = W.watch?.link; menu.on = v; if (v) { menu.page = page ?? (link?.need ? 'link' : 'look'); if (ov.on) setOver(false); if (devOpen) dev({ open: false }); } show(nMenu, v); modes(); if (v) { drawMenu(); link?.look(); } else { link?.shut(); if (W.mods.player?.mode === 'walk') W.mods.mouse?.go?.(); }
   }
   const lookPage = () => `<div class="cs">${lays.map((L, i) => `<button type="button" class="cd${hot4(L) ? ' now' : ''}" data-l="${esc(L.id)}"${hot4(L) ? ' aria-current="true"' : ''}><canvas aria-hidden="true"></canvas><span class="nm"><b>${esc(L.name)}</b>${hot4(L) ? `<em>${zh`当前`}</em>` : `<span class="kbd">${i + 1}</span>`}</span><span class="tx">${esc(L.line)}</span></button>`).join('')}</div>`;
   // 设置：画质归这里，别的几行和"草图控制"用同一份（demo.js 里标了 menu 的）
-  const setRows = () => [{ title: zh`语言`, buttons: [['中文', false], ['English', true]].map(([label, v]) => ({ label, active: v === EN, act: () => speak(v) })) }, { title: zh`画质`, note: zh`省电：影子和边缘粗一点，电脑轻松些`, buttons: [[zh`精细`, false], [zh`省电`, true]].map(([label, v]) => ({ label, active: v === !!W.low, act: () => { W.setLow?.(v); drawMenu(); } })) }, ...groups.filter(g => g.menu)];
+  const setRows = () => [{ title: zh`语言`, buttons: [['Deutsch', 'de'], ['English', 'en'], ['中文', 'zh']].map(([label, v]) => ({ label, active: v === LANG, act: () => speak(v) })) }, { title: zh`画质`, note: zh`省电：影子和边缘粗一点，电脑轻松些`, buttons: [[zh`精细`, false], [zh`省电`, true]].map(([label, v]) => ({ label, active: v === !!W.low, act: () => { W.setLow?.(v); drawMenu(); } })) }, ...groups.filter(g => g.menu)];
   const setPage = () => `${setRows().map((g, i) => `<div class="qy"><b>${esc(g.title)}</b>${g.buttons.map((b, k) => btn('set', esc(b.label), '', '', `data-g="${i}" data-k="${k}" aria-pressed="${!!b.active}"`)).join('')}${g.note ? `<span>${esc(g.note)}</span>` : ''}</div>`).join('')}<div class="ky"><b>${zh`按键`}</b><p>${esc(keysNow().replace(/ · ` .*$/, ''))}</p></div><div class="ky"><b>${zh`版本`}</b><p>${esc(document.documentElement.dataset.version ?? '')} · ${zh`非官方同人作品，和 Anthropic 没有关系`}</p></div>`;
   const linkPage = o => `<div class="md">${markdown(o.md)}</div>${o.acts ? `<div class="ac">${o.acts.map(([k, t, cls = '']) => btn(k === 'go' ? k : 'link', t, k === 'go' ? 'Esc' : '', cls, `data-k="${k}"${o.busy ? ' disabled' : ''}`)).join('')}</div>` : ''}`;
   function drawMenu() {
